@@ -1,6 +1,7 @@
 import {Play,Plus,Trash2} from 'lucide-react';
 import {BrandLogo} from './BrandLogo';
 import {BoardNum} from './board';
+import {InstallButton} from './InstallApp';
 import type {World} from '../engine/types';
 
 /** Start screen: three save slots shown as modules on the arena board. */
@@ -9,6 +10,7 @@ export function UniverseHub({slots,onOpen,onCreate,onDelete}:{slots:(World|null)
   <header className="uh-head">
    <BrandLogo brand="NEXUS" size={64}/>
    <div><h1>NEXUS</h1><p className="uh-sub">Combat Chronicle</p></div>
+   <InstallButton/>
   </header>
   <section className="uh-board" aria-labelledby="uh-title">
    <div className="uh-board-head"><h2 id="uh-title">Choose a universe</h2><p>Up to three independent combat worlds, each with its own calendar, fighters, belts and permanent chronicle.</p></div>

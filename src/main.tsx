@@ -8,3 +8,6 @@ import './watch-showcase.css';
 import './arena.css';
 import './pages.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
+
+// Offline support and installability. Only in the built game: the dev server serves files that change on every edit.
+if(import.meta.env.PROD&&'serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});

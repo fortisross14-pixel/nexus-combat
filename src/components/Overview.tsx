@@ -17,6 +17,7 @@ import {forecastBout,recentResults} from '../engine/forecast';
 import {EventLogo,identityFor,identityStyle} from './EventIdentity';
 import type {BeltId,Brand,CrownState,TournamentKind,World} from '../engine/types';
 import './home.css';
+import {InstallButton} from './InstallApp';
 
 /** First calendar slot from now (this event included) that matches. */
 function nextSlot(world:World,match:(year:number,round:number)=>boolean){
@@ -56,6 +57,7 @@ export function Overview({world,onFighter,onFight,onEvent,onNav}:{world:World;on
  const tags=ba&&bb?boutTags(world,ba,bb,{kind:booked!.kind,titleFight:!!booked!.title,division:ba.division}).slice(0,3):[];
 
  return <div className="hm">
+  <InstallButton variant="banner"/>
   <section className="hm-next" style={identityStyle(ident)} aria-labelledby="hm-next-title">
    <div className="hm-event">
     <EventLogo id={ident} size={64}/>
