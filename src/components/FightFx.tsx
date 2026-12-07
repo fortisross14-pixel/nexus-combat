@@ -38,29 +38,30 @@ export function Wounds({damage,seed,finished}:{damage:number;seed:number;finishe
    <radialGradient id="fxRed"><stop offset="0" stopColor="#d2262b" stopOpacity=".55"/><stop offset="1" stopColor="#d2262b" stopOpacity="0"/></radialGradient>
    <linearGradient id="fxDrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b3121a"/><stop offset="1" stopColor="#6d060b"/></linearGradient>
   </defs>
+  {/* Face anchors on the 360 × 400 card: eyes (142,184) and (218,184), brows y≈160, nostrils y≈230, mouth y≈256, chin y≈300. */}
   {/* Tier 1: reddened cheek and the first swelling under an eye. */}
-  <ellipse cx="238" cy="206" rx="34" ry="22" fill="url(#fxRed)"/>
-  <ellipse cx="232" cy="178" rx="26" ry="12" fill="url(#fxBruise)" opacity=".7"/>
+  <ellipse cx="232" cy="218" rx="30" ry="18" fill="url(#fxRed)"/>
+  <ellipse cx="218" cy="202" rx="22" ry="9" fill="url(#fxBruise)" opacity=".7"/>
   {tier>=2&&<>
    {/* Tier 2: a black eye and a cut over the brow that runs down the cheek. */}
-   <ellipse cx="130" cy="162" rx="40" ry="28" fill="url(#fxBruise)"/>
-   <path d="M208 122l30-7 2 5-29 8z" fill="#7a0a10"/>
-   <path d="M224 122c2 16 4 30 2 48c-1 9 6 10 7 1c2-16-1-32-4-49z" fill="url(#fxDrip)" opacity=".9"/>
+   <ellipse cx="142" cy="186" rx="32" ry="22" fill="url(#fxBruise)"/>
+   <path d="M200 164l28-8 2 5-27 9z" fill="#7a0a10"/>
+   <path d="M213 166c2 14 3 26 1 40c-1 8 6 9 7 1c2-14-1-28-3-41z" fill="url(#fxDrip)" opacity=".9"/>
   </>}
   {tier>=3&&<>
    {/* Tier 3: the nose bleeds, a second cut opens, blood spatters. */}
-   <path d="M168 214c-2 14-5 26-3 40c1 8 8 8 8 0c0-14-1-26-1-40z" fill="url(#fxDrip)"/>
-   <path d="M190 214c1 12 3 22 2 34c0 7 7 7 7 0c0-12-3-22-5-34z" fill="url(#fxDrip)" opacity=".85"/>
-   <path d="M96 196l26 4-1 5-26-4z" fill="#7a0a10"/>
-   <circle cx="112" cy="222" r="4" fill="#9c0f16"/><circle cx="252" cy="236" r="3" fill="#9c0f16"/><circle cx="120" cy="240" r="2.4" fill="#9c0f16"/>
-   <ellipse cx="236" cy="160" rx="38" ry="26" fill="url(#fxBruise)" opacity=".85"/>
+   <path d="M171 232c-2 12-4 22-3 34c1 7 7 7 7 0c0-12-1-22-1-34z" fill="url(#fxDrip)"/>
+   <path d="M189 232c1 10 2 18 2 28c0 6 6 6 6 0c0-10-2-18-4-28z" fill="url(#fxDrip)" opacity=".85"/>
+   <path d="M110 214l24 4-1 5-24-4z" fill="#7a0a10"/>
+   <circle cx="124" cy="238" r="3.5" fill="#9c0f16"/><circle cx="244" cy="250" r="3" fill="#9c0f16"/><circle cx="132" cy="254" r="2.2" fill="#9c0f16"/>
+   <ellipse cx="218" cy="186" rx="30" ry="20" fill="url(#fxBruise)" opacity=".85"/>
   </>}
   {tier>=4&&<>
    {/* Tier 4: a face covered in blood and an eye swelling shut. */}
-   <path d="M150 248c-14 18-20 40-12 62c4 10 14 6 13-4c-2-18 4-34 12-50z" fill="url(#fxDrip)" opacity=".9"/>
-   <path d="M228 168c10 30 18 60 12 100c-2 10 9 12 11 2c6-36-4-70-16-102z" fill="url(#fxDrip)" opacity=".9"/>
-   <ellipse cx="130" cy="160" rx="34" ry="14" fill="#3a1028" opacity=".85"/>
-   <ellipse cx="180" cy="200" rx="120" ry="140" fill="url(#fxRed)" opacity=".7"/>
+   <path d="M162 262c-10 14-14 30-8 46c3 8 11 5 10-3c-2-14 3-26 9-38z" fill="url(#fxDrip)" opacity=".9"/>
+   <path d="M222 192c8 24 12 48 8 78c-1 8 8 9 9 1c4-28-2-54-12-80z" fill="url(#fxDrip)" opacity=".9"/>
+   <ellipse cx="142" cy="184" rx="27" ry="11" fill="#3a1028" opacity=".85"/>
+   <ellipse cx="180" cy="220" rx="110" ry="130" fill="url(#fxRed)" opacity=".7"/>
   </>}
  </svg>;
 }
