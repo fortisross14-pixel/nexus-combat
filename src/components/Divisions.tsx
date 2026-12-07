@@ -1,5 +1,6 @@
 import {BrandLogo} from './BrandLogo';
-import {useMemo} from 'react';
+import {useMemo,useState} from 'react';
+import {TitleLineage} from './TitleLineage';
 import {ChevronRight,Crown,Flame,Hexagon,Shield,Timer,Trophy} from 'lucide-react';
 import {Avatar} from './Avatar';
 import {Flag} from './Flag';
@@ -42,12 +43,17 @@ export function Divisions({world,division,setDivision,onFighter}:{world:World;di
  const belt=beltOf(division);
  const now=CLOCK(world.year,world.round);
  const brand=brandOf(division);
+ const [tab,setTab]=useState<'Standings'|'Title lineage'>('Standings');
+ const view=belt?tab:'Standings';
  const desc=brand&&isTopDivision(division)?`${brand}'s top flight. Fourteen fighters, no weight classes; the ${brand} World Title lives here and is defended four times a year. Its champion meets the ${otherBrand(brand)} champion in the Pinnacle unifier.`:brand?`${brand}'s Division II: fourteen fighters fighting to move up into the ${brand} S Division. They share event nights with the other brand but only fight their own.`:division.endsWith('D1')?'The continental top flight. Its champion holds the continental belt and is promoted to the world tier at season end.':'The continental entry level, where new prospects start.';
  return <>
   <PageHead tag="THE HIERARCHY" title="Division" accent="Standings." description="Champion first, then the four contenders, then the rest of the ladder. Rankings move after every bout."/>
   <div className="division-layout"><div className="division-selector">{BRANDS.map(b=><div key={b} className="brand-section" style={{'--brand':BRAND_INFO[b].color} as React.CSSProperties}><div className="eyebrow brand-eyebrow"><span className="brand-identity"><BrandLogo brand={b} size={38}/><span>{b}<small>{BRAND_INFO[b].tagline}</small></span></span></div>{[TOP_DIVISION[b],SECOND_DIVISION[b]].map(d=><button key={d} className={division===d?'active':''} onClick={()=>setDivision(d)}><Shield size={16}/><span>{isTopDivision(d)?'S Division':'Division II'}</span><ChevronRight size={14}/></button>)}</div>)}<div className="eyebrow division-divider">CONTINENTAL</div>{REGIONS.map((region,i)=><div key={region} className="region-section"><div className="region-heading"><span className="region-index">0{i+1}</span> {region.toUpperCase()}</div>{DIVISIONS.filter(d=>d.startsWith(region==='Europe & Middle East'?'EUROPE':region.toUpperCase())&&!isWorldTier(d)).map(d=><button key={d} className={division===d?'active':''} onClick={()=>setDivision(d)}><Hexagon size={14}/><span>{d.endsWith('D1')?'Division I':'Division II'}</span><ChevronRight size={14}/></button>)}</div>)}</div>
   <div className="division-main dv-main">
    <div className="panel dv-intro"><div><div className="eyebrow">{world.year} · {roster.length} FIGHTERS</div><h2>{brand?<span className="division-intro-brand"><BrandLogo brand={brand} size={70}/>{DIVISION_NAMES[division]}</span>:DIVISION_NAMES[division]}</h2><p>{desc}</p></div><div className="dv-avg"><b>{Math.round(roster.reduce((s,x)=>s+overallOf(x,world.year),0)/Math.max(1,roster.length))}</b><small>AVG OVR</small></div></div>
+   {belt&&<div className="tr-subtabs dv-tabs" role="tablist" aria-label="Division view">{(['Standings','Title lineage'] as const).map(t=><button key={t} role="tab" aria-selected={view===t} className={view===t?'active':''} onClick={()=>setTab(t)}>{t==='Title lineage'?<Crown size={14}/>:<Shield size={14}/>}{t}{t==='Title lineage'&&<small>{beltState(world,belt).reigns.length}</small>}</button>)}</div>}
+   {view==='Title lineage'&&belt&&<TitleLineage world={world} belt={belt} onFighter={onFighter}/>}
+   {view==='Standings'&&<>
    {belt&&<section className={`panel dv-champ ${champ?'':'vacant'}`}>{champ?<button onClick={()=>onFighter(champ.id)}><Avatar fighter={champ} size={128}/><span className="dv-champ-text"><span className="dv-c"><Crown size={14}/> C · {isBrandBelt(belt)?`${belt} WORLD CHAMPION`:'CONTINENTAL CHAMPION'}</span><b><Flag code={champ.flag} size={18}/>{champ.name}</b><small>“{champ.nickname}” · {champ.style} · {champ.mentality} · Age {ageOf(champ,world.year)}</small><span className="dv-champ-stats"><span><b>{overallOf(champ,world.year)}</b>OVR</span><span><b>{champ.record.wins}-{champ.record.losses}-{champ.record.draws}</b>RECORD</span><span><b>{beltState(world,belt).reigns.at(-1)?.defenses??0}</b>DEFENSES</span><span><b>{streakText(champ.record.streak)}</b>STREAK</span></span><RarityPill rarity={champ.rarity}/></span></button>:<div className="dv-vacant"><Crown size={22}/> The {isBrandBelt(belt)?`${belt} World Title`:'continental belt'} is vacant. The top contenders fight for it on the next title night.</div>}</section>}
    <section className="dv-contenders">{contenders.map(x=><button key={x.id} className="panel dv-contender" onClick={()=>onFighter(x.id)}><span className="dv-num">{x.rank}</span><Avatar fighter={x} size={76}/><b><Flag code={x.flag}/>{x.name}<BeltChips world={world} id={x.id}/></b><small>{x.style} · {x.mentality} · Age {ageOf(x,world.year)}</small><span className="dv-mini"><span><b>{overallOf(x,world.year)}</b> OVR</span><span><b>{x.record.wins}-{x.record.losses}</b></span><span className={x.record.streak>0?'positive':x.record.streak<0?'negative':''}>{streakText(x.record.streak)}</span></span>{belt&&beltState(world,belt).mandatoryId===x.id&&<em>NEXT IN LINE</em>}</button>)}</section>
    <section className="panel table-panel"><Heading eyebrow="THE REST OF THE LADDER" title={`Ranks ${contenders.length+1}–${ranked.length}`}/>
@@ -58,6 +64,7 @@ export function Divisions({world,division,setDivision,onFighter}:{world:World;di
     {belt?<RecordList title="Longest reigns" icon={<Crown size={15}/>} rows={rec.reigns.map(r=>({f:f(r.id),value:`${r.days} d`,sub:`${r.start} · ${r.defenses} def.${r.current?' · current':''}`}))} onFighter={onFighter} empty="No champion yet."/>:<RecordList title="Most finishes" icon={<Timer size={15}/>} rows={rec.finishes.map(([id,n])=>({f:f(id),value:`${n}`}))} onFighter={onFighter}/>}
     <RecordList title="Best win streaks" icon={<Flame size={15}/>} rows={rec.streaks.map(([id,n])=>({f:f(id),value:`${n} in a row`}))} onFighter={onFighter}/>
    </section>
+   </>}
   </div></div>
  </>;
 }

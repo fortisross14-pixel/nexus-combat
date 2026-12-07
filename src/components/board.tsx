@@ -8,14 +8,15 @@ const reduced=()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-
  * the digits roll through the board and settle left to right, like an arena board relighting.
  * Screen readers get the final value only.
  */
-export function BoardNum({value,size='m',tone,className='',style}:{value:string|number;size?:'s'|'m'|'l'|'xl';tone?:'amber'|'win'|'loss'|'title'|'dim';className?:string;style?:CSSProperties}){
+export function BoardNum({value,size='m',tone,className='',style,roll=true}:{value:string|number;size?:'s'|'m'|'l'|'xl';tone?:'amber'|'win'|'loss'|'title'|'dim';className?:string;style?:CSSProperties;
+ /** false for values that tick many times a second (a running clock): they change in place without the roll. */roll?:boolean}){
  const text=String(value);
  const [shown,setShown]=useState(text);
  const last=useRef(text);
  useEffect(()=>{
   if(last.current===text)return;
   last.current=text;
-  if(reduced()){setShown(text);return;}
+  if(!roll||reduced()){setShown(text);return;}
   let frame=0;
   const settleAt=(i:number)=>4+i*2;
   const end=settleAt(text.length);
@@ -25,7 +26,7 @@ export function BoardNum({value,size='m',tone,className='',style}:{value:string|
    setShown(text.split('').map((c,i)=>/\d/.test(c)&&frame<settleAt(i)?DIGITS[Math.floor(Math.random()*10)]:c).join(''));
   },42);
   return()=>window.clearInterval(timer);
- },[text]);
+ },[text,roll]);
  return <span className={`bn bn-${size} ${tone?`bn-${tone}`:''} ${className}`} style={style}><span className="sr-only">{text}</span><span aria-hidden="true">{shown}</span></span>;
 }
 

@@ -1,0 +1,152 @@
+/* Fight visualisation: damage maps, wounds, blood, momentum and finishing moments.
+   Colour carries damage: yellow marked, amber hurt, red badly hurt, flashing red finished. */
+:root{--hurt1:#f2d14b;--hurt2:#ff8a1f;--hurt3:#ff3b30;--blood:#a10d16;--blood-dark:#5c050a}
+
+/* ── Damage map ── */
+.fx-body{margin:0;display:grid;justify-items:center;gap:6px;width:96px}
+.fx-body svg{width:72px;height:144px;overflow:visible}
+.fx-region path{fill:#1b1f24;stroke:#4a5159;stroke-width:1.2;transition:fill .35s ease,stroke .35s ease}
+.fx-region.fx-lv1 path{fill:var(--hurt1);stroke:#fff3b0}
+.fx-region.fx-lv2 path{fill:var(--hurt2);stroke:#ffd0a0}
+.fx-region.fx-lv3 path{fill:var(--hurt3);stroke:#ffb3ad;filter:drop-shadow(0 0 4px #ff3b30aa)}
+.fx-region.fx-lv4 path{fill:#ff1a12;stroke:#fff;filter:drop-shadow(0 0 8px #ff2a1f);animation:fx-critical .5s steps(2,end) infinite}
+@keyframes fx-critical{50%{fill:#5c050a}}
+.fx-body figcaption{font:700 10.5px var(--font-ui);letter-spacing:.1em;text-transform:uppercase;text-align:center;line-height:1.25;min-height:2.5em}
+.fx-lv-text{font-weight:800;color:var(--n7)}
+.fx-lv-text.fx-lv1{color:var(--hurt1)}.fx-lv-text.fx-lv2{color:var(--hurt2)}.fx-lv-text.fx-lv3,.fx-lv-text.fx-lv4{color:var(--hurt3)}
+
+/* ── Wounds on a portrait ── */
+.lv-portrait,.arena-athlete{position:relative}
+.fx-wounds{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply}
+
+/* ── Damage meter under energy ── */
+.lv-meters{grid-area:en;display:grid;gap:9px}
+.lv-meters .lv-energy{grid-area:auto}
+.lv-damage-meter .meter i.on{background:var(--hurt3)}
+.lv-damage-meter.is-hurt1 .meter i.on{background:var(--hurt1)}
+.lv-damage-meter.is-hurt2 .meter i.on{background:var(--hurt2)}
+.lv-damage-meter>span b{color:var(--hurt3)}
+.lv-damage-meter.is-hurt1>span b{color:var(--hurt1)}.lv-damage-meter.is-hurt2>span b{color:var(--hurt2)}
+.lv-damage-meter.is-hurt0>span b{color:var(--n10)}
+
+/* ── Corner states after the finish ── */
+.lv-corner.is-loser .lv-portrait .avatar{filter:brightness(.75) saturate(.7);transition:filter .6s ease}
+.lv-corner.is-loser.is-stopped .lv-portrait .avatar{filter:grayscale(.85) brightness(.55) contrast(1.1)}
+.lv-corner.is-loser.is-stopped .lv-portrait{transform:rotate(-4deg) translateY(4px);transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.lv-b.is-loser.is-stopped .lv-portrait{transform:rotate(4deg) translateY(4px)}
+.lv-corner .lv-stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);padding:4px 12px;border:3px solid var(--hurt3);color:var(--hurt3);background:#0a0b0dcc;font:900 30px/1 var(--font-display);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;animation:fx-stamp .45s cubic-bezier(.2,1.8,.5,1) both}
+@keyframes fx-stamp{0%{transform:translate(-50%,-50%) rotate(-14deg) scale(3);opacity:0}100%{transform:translate(-50%,-50%) rotate(-14deg) scale(1);opacity:1}}
+.lv-corner.is-winner .lv-portrait .avatar{box-shadow:0 0 0 2px var(--title),0 0 26px #ecd49a88}
+
+/* ── Stage ── */
+.lv-stage.fx-stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,600px) auto minmax(0,1fr);grid-template-areas:"mo mo mo mo mo" "sa ba arena bb sb";align-items:center;column-gap:18px;row-gap:10px;padding:14px 18px 16px;overflow:hidden}
+.fx-stage .fx-momentum{grid-area:mo}
+.fx-stage .fx-body-a{grid-area:ba}.fx-stage .fx-body-b{grid-area:bb}
+.fx-stage .arena-surface{grid-area:arena;max-width:none;min-height:200px}
+.fx-stage .lv-sig{position:static;display:contents}
+.fx-stage .lv-sig>span:first-child{grid-area:sa;align-self:end}
+.fx-stage .lv-sig>span:last-child{grid-area:sb;align-self:end}
+.fx-stage .lv-position{position:absolute;left:50%;top:auto;bottom:6px;transform:translateX(-50%);z-index:4;font-size:11px}
+.fx-stage .arena-bubbles{grid-area:arena;position:relative;inset:auto;justify-self:stretch;align-self:stretch;pointer-events:none}
+.fx-stage .arena-hit{display:none}
+.lv .fx-stage .arena-surface{background:radial-gradient(ellipse 70% 40% at 50% 82%,#1c2127,transparent 70%),linear-gradient(var(--n5),var(--n5)) center 84%/100% 1px no-repeat}
+
+/* Blood on the canvas */
+.fx-stains{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.fx-stain{fill:var(--blood);opacity:.82}
+.fx-stain.is-fresh{animation:fx-splat .4s cubic-bezier(.2,1.6,.4,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes fx-splat{0%{transform:scale(.1);opacity:0}100%{transform:scale(1);opacity:.82}}
+
+/* Athletes: a fighter who takes a heavy shot leans away; the finish drops the loser */
+.fx-stage .arena-athlete{transition:transform .5s ease,filter .5s ease}
+.fx-stage .arena-surface.fx-down-a .arena-attacker{animation:none;transform:translate(-30px,26px) rotate(-74deg);filter:grayscale(.8) brightness(.6)}
+.fx-stage .arena-surface.fx-down-b .arena-defender{animation:none;transform:translate(30px,26px) rotate(74deg);filter:grayscale(.8) brightness(.6)}
+.fx-stage .arena-surface.fx-slump-a .arena-attacker{animation:none;transform:translate(-8px,30px) rotate(-14deg) scale(.92);filter:grayscale(.6) brightness(.7)}
+.fx-stage .arena-surface.fx-slump-b .arena-defender{animation:none;transform:translate(8px,30px) rotate(14deg) scale(.92);filter:grayscale(.6) brightness(.7)}
+.fx-stage .arena-surface.fx-win-a .arena-attacker,.fx-stage .arena-surface.fx-win-b .arena-defender{animation:none;transform:translateY(-10px) scale(1.06);filter:drop-shadow(0 0 16px #ecd49a99)}
+.fx-stage .arena-surface.fx-wobble-a .arena-attacker,.fx-stage .arena-surface.fx-wobble-b .arena-defender{animation:fx-wobble .9s ease-in-out infinite}
+@keyframes fx-wobble{0%,100%{transform:rotate(-5deg) translateX(-4px)}50%{transform:rotate(6deg) translate(4px,6px)}}
+
+/* Hit burst where a blow lands */
+.fx-burst{position:absolute;top:44%;width:0;height:0;z-index:6;pointer-events:none}
+.fx-flash{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe0b0 25%,#ff5a4a66 55%,transparent 70%);animation:fx-flash .3s ease-out both}
+.fx-burst.is-heavy .fx-flash{left:-42px;top:-42px;width:84px;height:84px}
+.fx-burst.is-impact .fx-flash{left:-80px;top:-80px;width:160px;height:160px;background:radial-gradient(circle,#fff 0,#fff3 20%,#ff2a1f88 45%,transparent 70%)}
+@keyframes fx-flash{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.fx-drop{position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:50% 50% 50% 0;background:var(--blood);animation:fx-drop .55s cubic-bezier(.15,.7,.4,1) both}
+@keyframes fx-drop{0%{transform:rotate(var(--a)) translateX(0) scale(1.4);opacity:1}80%{opacity:1}100%{transform:rotate(var(--a)) translateX(var(--d)) translateY(14px) scale(.6);opacity:0}}
+
+/* Bigger, redder captions for heavy blows */
+.lv .action-bubble.is-heavy{color:#ff6b5e;border-color:#ff5a4a;font-size:19px}
+
+/* Momentum */
+.fx-momentum{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,520px) minmax(0,1fr);grid-template-areas:"na tr nb" "lb lb lb";align-items:center;column-gap:12px;row-gap:5px}
+.fx-mo-name{font:700 11px var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--n7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fx-mo-a{grid-area:na;justify-self:end}.fx-mo-b{grid-area:nb;justify-self:start}
+.fx-mo-track{grid-area:tr;position:relative;height:10px;background:var(--n3);box-shadow:inset 0 0 0 1px var(--n5)}
+.fx-mo-fill{position:absolute;top:0;bottom:0;background:var(--n8);transition:width .6s ease,left .6s ease,right .6s ease,background .4s}
+.fx-mo-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--n9)}
+.fx-mo-label{grid-area:lb;justify-self:center;font:800 15px var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:var(--n9)}
+.fx-tone-edge .fx-mo-fill{background:var(--hurt1)}
+.fx-tone-control .fx-mo-fill{background:var(--hurt2)}
+.fx-tone-rout .fx-mo-fill{background:var(--hurt3);box-shadow:0 0 12px #ff3b30aa}
+.fx-tone-rout .fx-mo-label{color:var(--hurt3);font-size:19px;animation:fx-pulse 1.1s ease-in-out infinite}
+.fx-lead-a .fx-mo-a,.fx-lead-b .fx-mo-b{color:var(--n10)}
+@keyframes fx-pulse{50%{opacity:.6}}
+
+/* Mid-fight callout */
+.fx-moment{position:absolute;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:4px;pointer-events:none;background:radial-gradient(ellipse at center,#5c050acc,#0a0b0d00 70%);animation:fx-moment 1.7s ease-out both}
+.fx-moment strong{font:900 clamp(56px,8vw,104px)/.85 var(--font-display);text-transform:uppercase;color:#fff;text-shadow:0 0 30px #ff2a1f,4px 4px 0 var(--blood-dark);letter-spacing:.02em;animation:fx-slam .4s cubic-bezier(.2,1.8,.5,1) both}
+.fx-moment span{font:800 15px var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:#ffd7d2}
+.fx-moment-rocked strong{color:var(--hurt2);text-shadow:0 0 24px #ff8a1f,3px 3px 0 #3a1500}
+@keyframes fx-moment{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
+@keyframes fx-slam{0%{transform:scale(3) rotate(-6deg);opacity:0}60%{transform:scale(.92) rotate(1deg);opacity:1}100%{transform:scale(1) rotate(-2deg)}}
+.lv.fx-quake{animation:fx-quake .5s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes fx-quake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(5px,-2px)}30%,50%,70%{transform:translate(-9px,3px)}40%,60%{transform:translate(9px,-3px)}}
+
+/* ── Finishing moment ── */
+.fx-finish{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:radial-gradient(ellipse at center,#2a0306ee,#050506f5 70%);animation:fx-finish-in .25s ease-out both}
+.fx-finish-dec,.fx-finish-draw{background:radial-gradient(ellipse at center,#1d1a10ee,#050506f2 70%)}
+.fx-finish-flash{position:absolute;inset:0;background:#fff;animation:fx-whiteout .5s ease-out both;pointer-events:none}
+.fx-finish-dec .fx-finish-flash,.fx-finish-draw .fx-finish-flash{display:none}
+@keyframes fx-whiteout{0%{opacity:1}100%{opacity:0}}
+@keyframes fx-finish-in{0%{opacity:0}100%{opacity:1}}
+.fx-finish-splat{position:absolute;width:min(1300px,140vw);height:auto;fill:var(--blood);opacity:.75;animation:fx-splat-big .35s cubic-bezier(.2,1.6,.4,1) .05s both}
+@keyframes fx-splat-big{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:.75}}
+.fx-finish-copy{position:relative;display:grid;justify-items:center;gap:10px;text-align:center;padding:0 20px}
+.fx-finish-copy strong{position:relative;font:900 clamp(110px,19vw,260px)/.8 var(--font-display);text-transform:uppercase;letter-spacing:.02em;color:#fff;text-shadow:0 0 50px #ff2a1f,8px 8px 0 var(--blood-dark);animation:fx-big-slam .55s cubic-bezier(.2,1.7,.4,1) both}
+.fx-finish-ko .fx-finish-copy strong,.fx-finish-tko .fx-finish-copy strong{animation:fx-big-slam .55s cubic-bezier(.2,1.7,.4,1) both,fx-shudder .12s linear .55s 4}
+.fx-finish-sub .fx-finish-copy strong{color:#fff;text-shadow:0 0 50px #ff8a1f,6px 6px 0 #3a1500}
+.fx-finish-dec .fx-finish-copy strong,.fx-finish-draw .fx-finish-copy strong{font-size:clamp(70px,11vw,150px);color:var(--title);text-shadow:0 0 40px #ecd49a66}
+@keyframes fx-big-slam{0%{transform:scale(4) rotate(-8deg);opacity:0;filter:blur(8px)}55%{transform:scale(.9) rotate(1deg);opacity:1;filter:none}100%{transform:scale(1) rotate(-2deg)}}
+@keyframes fx-shudder{25%{translate:6px -3px}50%{translate:-6px 3px}75%{translate:4px 2px}}
+.fx-finish-copy span{font:900 clamp(22px,3vw,36px)/1 var(--font-display);text-transform:uppercase;letter-spacing:.04em;color:#fff;animation:fx-rise .4s ease-out .45s both}
+.fx-finish-copy small{font:700 13px var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:#ffd7d2;animation:fx-rise .4s ease-out .6s both}
+.fx-finish-copy em{font:800 16px var(--font-ui);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--title);padding:6px 14px;border:1px solid var(--title);animation:fx-rise .4s ease-out .8s both}
+@keyframes fx-rise{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+.fx-finish-skip{position:absolute;bottom:22px;font:700 11px var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--n7)}
+.fx-taps{position:absolute;display:flex;gap:30px;top:18%}
+.fx-taps i{width:54px;height:54px;border-radius:50%;border:4px solid var(--hurt2);opacity:0;animation:fx-tap .5s ease-out both}
+.fx-taps i:nth-child(1){animation-delay:.15s}.fx-taps i:nth-child(2){animation-delay:.45s}.fx-taps i:nth-child(3){animation-delay:.75s}
+@keyframes fx-tap{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.6);opacity:0}}
+
+@media(max-width:900px){
+ .lv-stage.fx-stage{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"mo mo mo" "ba arena bb";column-gap:6px;padding:12px 8px}
+ .fx-stage .lv-sig{display:none}
+ .fx-body{width:64px}.fx-body svg{width:46px;height:92px}
+ .fx-body figcaption{font-size:9.5px}
+ .fx-stage .arena-surface{min-height:150px}
+ .lv .fx-stage .action-bubble{font-size:13px;padding:3px 7px}
+ .lv .fx-stage .action-bubble.is-heavy{font-size:15px}
+ .fx-stage .arena-bubbles .action-bubble:not(:nth-last-of-type(-n+3)){display:none}
+ .fx-momentum{grid-template-columns:minmax(0,1fr) minmax(90px,2fr) minmax(0,1fr);column-gap:6px}
+ .lv-corner .lv-stamp{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){
+ .fx-region.fx-lv4 path,.fx-tone-rout .fx-mo-label,.fx-stage .arena-surface .arena-athlete{animation:none!important}
+ .fx-stain.is-fresh,.fx-burst,.fx-moment strong,.lv.fx-quake,.fx-finish-copy strong,.fx-finish-flash,.fx-finish-splat,.fx-taps i,.lv-corner .lv-stamp{animation:none!important}
+ .fx-burst{display:none}
+ .fx-moment{animation:fx-moment-still 1.7s step-end both}
+ @keyframes fx-moment-still{0%{opacity:1}100%{opacity:0}}
+ .fx-finish-copy span,.fx-finish-copy small,.fx-finish-copy em{animation:none!important}
+}
