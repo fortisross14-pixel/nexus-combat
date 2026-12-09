@@ -35,7 +35,7 @@ const MATCHUPS:readonly (readonly [Style,Style])[]=[
 ];
 /** Small per-style trims that cancel structural engine biases (measured by the balance suite),
     so the matchup table above is the only systematic style effect. */
-export const STYLE_TRIM:Partial<Record<Style,number>>={'Boxing':-0.3,'Kickboxing':2.3,'Muay Thai':2.8,'Karate':0.4,'Taekwondo':-2.9,'Freestyle Wrestling':-1.6,'Greco-Roman Wrestling':-1.3,'Judo':-1.0,'Brazilian Jiu-Jitsu':-0.4,'Sambo':-0.4,'Sumo':-2.4,'MMA Hybrid':4.8};
+export const STYLE_TRIM:Partial<Record<Style,number>>={'Boxing':-0.3,'Kickboxing':2.3,'Muay Thai':5.4,'Karate':2.4,'Taekwondo':-1.2,'Freestyle Wrestling':-6.4,'Greco-Roman Wrestling':-4.0,'Judo':-1.0,'Brazilian Jiu-Jitsu':-0.4,'Sambo':-0.4,'Sumo':-2.4,'MMA Hybrid':4.8};
 export function styleAdvantage(a:Style,b:Style):number{
  if(a===b)return 0;
  for(const [strong,weak] of MATCHUPS){if(strong===a&&weak===b)return STYLE_EDGE;if(strong===b&&weak===a)return -STYLE_EDGE;}

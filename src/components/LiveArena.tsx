@@ -188,11 +188,12 @@ export function LiveFight({fight,world,onComplete}:{fight:Fight;world:World;onCo
     <div className="arena-hit"><Zap size={22}/></div>
     <div className="arena-athlete arena-defender" ref={athB}><Avatar fighter={playB} size={96}/><Wounds damage={damageB} seed={hashText(playB.id)} finished={finished&&stopped&&lost==='b'}/></div>
    </div>
-   <div className="arena-bubbles" aria-live="polite">{bubbles.map((act,i)=>{const h=hash(`${round}-${act.t}-${act.k}-${i}`);const left=act.c==='finish'?50:act.by===0?14+h%26:60+h%26;return <span key={`${round}-${act.t}-${act.k}-${act.by}`} className={`action-bubble cat-${act.c} side-${act.by===0?'a':'b'} ${HEAVY.has(act.k)?'is-heavy':''}`} style={{left:`${left}%`,marginBottom:act.c==='finish'?0:(h%3)*16}}>{actionLabel(act.k)}</span>;})}
+   <div className="arena-bubbles" aria-hidden="true">{bubbles.map((act,i)=>{const h=hash(`${round}-${act.t}-${act.k}-${i}`);const left=act.c==='finish'?50:act.by===0?14+h%26:60+h%26;return <span key={`${round}-${act.t}-${act.k}-${act.by}`} className={`action-bubble cat-${act.c} side-${act.by===0?'a':'b'} ${HEAVY.has(act.k)?'is-heavy':''}`} style={{left:`${left}%`,marginBottom:act.c==='finish'?0:(h%3)*16}}>{actionLabel(act.k)}</span>;})}
     {bursts.map(x=><HitBurst key={`${round}-${x.t}-${x.k}-${x.by}`} x={x.by===0?'calc(50% + 56px)':'calc(50% - 56px)'} heavy={HEAVY.has(x.k)} impact={x.c!=='strike'} seed={hashText(`${x.t}${x.k}`)}/>)}
    </div>
    <BodyMap map={mapB} name={nameB} side="b"/>
    <div className="lv-sig"><span><BoardNum value={strikesA} size="m"/><small>Sig. strikes landed</small></span><span><BoardNum value={strikesB} size="m"/><small>Sig. strikes landed</small></span></div>
+   <p className="sr-only" aria-live="assertive">{finished?`${winnerName?`${winnerName} wins`:'Draw'} · ${fight.method}`:moment?`${moment.by===0?nameA:nameB} ${moment.kind==='knockdown'?'drops':'rocks'} ${moment.by===0?nameB:nameA}`:''}</p>
    {moment&&!finished&&<MomentCallout key={moment.key} kind={moment.kind} by={moment.by===0?nameA:nameB} victim={moment.by===0?nameB:nameA}/>}
   </div>
   {finished&&cinema&&<FinishCinematic kind={finishKind} winner={winnerName} loser={loserName} detail={stopped?`Round ${fight.finishRound} · ${fight.finishTime}`:`After ${fight.rounds.length} rounds · ${fight.method}`} newChampion={fight.titleChange?winnerName:null} onDone={endCinema}/>}

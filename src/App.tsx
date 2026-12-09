@@ -2,7 +2,7 @@ import {BrandLogo} from './components/BrandLogo';
 import {lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import {rankText} from './components/ui';
 import {Flag} from './components/Flag';
-import {Activity,ArrowDownRight,ArrowRight,ArrowUpRight,BarChart3,BookOpen,CalendarClock,ChevronDown,Clock3,Crown,Download,FileClock,Info,LayoutDashboard,Menu,Plus,RefreshCcw,Search,Medal,Shield,Star,Swords,TrendingUp,Upload,Users, X, Zap} from 'lucide-react';
+import {Activity,ArrowDownRight,ArrowRight,ArrowUpRight,BarChart3,BookOpen,CalendarClock,ChevronDown,Clock3,Crown,Download,FileClock,Info,LayoutDashboard,Menu,Plus,RefreshCcw,Search,Medal,Shield,Star,Swords,TrendingUp,Upload,Users, X, Zap, LayoutGrid} from 'lucide-react';
 import {Avatar} from './components/Avatar';
 import {useDialog} from './components/useDialog';
 import {BoardNum,Lamp,Meter,ModuleHead} from './components/board';
@@ -37,7 +37,7 @@ import {CareerChart} from './components/Charts';
 import {MENTAL_DESCRIPTIONS,RARITY_COLORS,REGIONS,SKILLS,START_YEAR,STYLES,STYLE_DESCRIPTIONS} from './engine/constants';
 import {abilitiesOf,ageOf,baseOf,conditionLabel,overallOf} from './engine/career';
 import {draftMove,draftAuto,draftFinish,createManagedWorld,advanceYears,advanceToBigEvent,hasPendingCard,prepareNextEvent,resolveCurrentEvent,resolveTournamentAction,resolveTournamentStage,resolveWholeTournament,exportWorld,loadWorld,upgradeWorld} from './engine/world';
-import {readWorldDatabase,storeWorldDatabase,readUniverseSlots,queueUniverseSlot,queueDeleteUniverseSlot} from './engine/persistence';
+import {readWorldDatabase,storeWorldDatabase,readUniverseSlots,queueUniverseSlot,queueDeleteUniverseSlot,forgetMainSave,unreadableSlots} from './engine/persistence';
 import type {Fight,Division,Fighter,World,WorldEvent} from './engine/types';
 
 // Screens off the first view load on demand; their stylesheets are imported above in the original order.
@@ -59,6 +59,11 @@ const compact=(n:number)=>new Intl.NumberFormat('en-US').format(n);
 function SectionHeading({eyebrow,title,end}:{eyebrow?:string;title:string;end?:React.ReactNode}){return <div className="bd-head bd-sh"><h2>{title}</h2>{eyebrow&&<span className="bd-code">{eyebrow}</span>}{end&&<span className="bd-end">{end}</span>}</div>}
 function Stat({label,value,icon,detail}:{label:string;value:string|number;icon:React.ReactNode;detail?:string}){return <div className="stat-tile"><div className="stat-icon">{icon}</div><div><span className="stat-label">{label}</span><div className="stat-value">{value}</div>{detail&&<small>{detail}</small>}</div></div>}
 function NewWorldDialog({onCancel,onCreate}:{onCancel:()=>void;onCreate:(seed:number)=>void}){const [seed,setSeed]=useState(String(20582058));const ref=useDialog<HTMLDivElement>(onCancel);return <div className="overlay" onClick={onCancel}><div className="dialog" ref={ref} role="dialog" aria-modal="true" aria-labelledby="new-world-title" onClick={e=>e.stopPropagation()}><div className="dialog-top"><h2 id="new-world-title">Initialize new universe</h2><button className="icon-button" aria-label="Cancel" onClick={onCancel}><X size={18}/></button></div><p>Regenerate the founding 2058 roster. The current world will be overwritten on this device—export it first if you wish to keep it.</p><label htmlFor="seed">WORLD SEED</label><input id="seed" className="text-input" value={seed} onChange={e=>setSeed(e.target.value)} type="number"/><div className="dialog-actions"><button className="btn btn-quiet" onClick={onCancel}>Cancel</button><button className="btn btn-danger" onClick={()=>onCreate(Number(seed)||20582058)}>Create world <ArrowRight size={16}/></button></div></div></div>}
+interface Confirm {title:string;body:string;action:string;danger?:boolean;onYes:()=>void}
+function ConfirmDialog({c,onCancel}:{c:Confirm;onCancel:()=>void}){const ref=useDialog<HTMLDivElement>(onCancel);return <div className="overlay" onClick={onCancel}><div className="dialog" ref={ref} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" onClick={e=>e.stopPropagation()}><div className="dialog-top"><h2 id="confirm-title">{c.title}</h2><button className="icon-button" aria-label="Cancel" onClick={onCancel}><X size={18}/></button></div><p id="confirm-body">{c.body}</p><div className="dialog-actions"><button className="btn btn-quiet" onClick={onCancel} autoFocus>Cancel</button><button className={`btn ${c.danger?'btn-danger':''}`} onClick={()=>{onCancel();c.onYes();}}>{c.action}</button></div></div></div>}
+/** Messages that need the player's attention stay up until dismissed. */
+const isAlert=(t:string)=>/^(SAVE FAILED|Unable|Could not|Unreadable|Recovered)/.test(t);
+const randomSeed=()=>{try{return (crypto.getRandomValues(new Uint32Array(1))[0]>>>1)||20582058;}catch{return Math.floor(Math.random()*2**31)||20582058;}};
 export function App(){
   const [world,setWorld]=useState<World>(()=>loadWorld());
   const [universeOpen,setUniverseOpen]=useState(true);const [activeSlot,setActiveSlot]=useState<number|null>(null);
@@ -66,7 +71,7 @@ export function App(){
   const [page,setPage]=useState<Page>('Dashboard');
   const [selectedId,setSelectedId]=useState<string|null>(null);const [selectedFightId,setSelectedFightId]=useState<string|null>(null);const [profileTab,setProfileTab]=useState<ProfileTab>('Overview');
   const [division,setDivision]=useState<Division>('NOVA S');const [search,setSearch]=useState('');const [filterStyle,setFilterStyle]=useState('All styles');
-  const [filterRegion,setFilterRegion]=useState('All regions');const [showAll,setShowAll]=useState(false);const [visibleFighters,setVisibleFighters]=useState(80);const [resetOpen,setResetOpen]=useState(false);
+  const [filterRegion,setFilterRegion]=useState('All regions');const [showAll,setShowAll]=useState(false);const [visibleFighters,setVisibleFighters]=useState(80);const [resetOpen,setResetOpen]=useState(false);const [confirm,setConfirm]=useState<Confirm|null>(null);const lastMainSave=useRef('');
   const [staged,setStaged]=useState<{world:World;fightId:string|null}|null>(null);
   /** An event that has been fought, with the bouts the player chose to watch queued for playback. */
   const [playback,setPlayback]=useState<{world:World;queue:Fight[];index:number;mainId:string|null}|null>(null);
@@ -91,6 +96,8 @@ export function App(){
       for(let i=0;i<3;i++)if(restored[i]&&!savedSlots[i])await queueUniverseSlot(i,restored[i]!);
       if(!current)return;
       setSlots(restored);
+      if(unreadableSlots.length)setToast(`Unreadable save in universe ${unreadableSlots.map(i=>i+1).join(' and ')}. It was kept as a backup on this device and the slot is shown as empty.`);
+      void navigator.storage?.persist?.().catch(()=>{});
       const first=restored.find(w=>w!==null);
       if(first){setWorld(first);previousYear.current=first.year;}
     }catch(e){if(current)setToast('Unable to restore browser saves. Do not create a new world; check browser storage settings.');}
@@ -101,9 +108,11 @@ export function App(){
   useEffect(()=>{if(!hydrated||activeSlot===null)return;
     setSlots(old=>old.map((w,i)=>i===activeSlot?world:w));
     void queueUniverseSlot(activeSlot,world).catch(()=>setToast('SAVE FAILED — export a JSON backup now.'));
-    void storeWorldDatabase(world).catch(()=>{/* Slots are authoritative; main is legacy recovery. */});
+    // `main` is only a recovery copy: refresh it when the calendar moves, not on every click.
+    const stamp=`${world.seed}:${world.year}:${world.round}:${world.draft?1:0}`;
+    if(stamp!==lastMainSave.current){lastMainSave.current=stamp;void storeWorldDatabase(world).catch(()=>{/* Slots are authoritative; main is legacy recovery. */});}
   },[world,hydrated,activeSlot]);
-  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(''),3800);return()=>clearTimeout(timer)},[toast]);
+  useEffect(()=>{if(!toast||isAlert(toast))return;const timer=setTimeout(()=>setToast(''),3800);return()=>clearTimeout(timer)},[toast]);
   useEffect(()=>{if(!hydrated)return;if(previousYear.current!==null&&world.year>previousYear.current)setFinaleYear(world.year-1);previousYear.current=world.year;},[world.year,hydrated]);
   const needLegacy=page==='Statistics'||!!selectedId;
   const legacy=useMemo(()=>needLegacy?buildLegacyView(world):null,[world,needLegacy]);
@@ -114,8 +123,9 @@ export function App(){
   const selectedFight=selectedFightId?getFight(world,selectedFightId):undefined;
   
   const openUniverse=(slot:number)=>{if(!hydrated)return;const saved=slots[slot];if(saved){previousYear.current=saved.year;setWorld(saved);setActiveSlot(slot);setUniverseOpen(false);return;}createUniverse(slot);};
-  const createUniverse=(slot:number)=>{if(!hydrated)return;const fresh=createManagedWorld(20582058+slot*7919);previousYear.current=fresh.year;setSlots(old=>old.map((x,i)=>i===slot?fresh:x));setWorld(fresh);setActiveSlot(slot);setUniverseOpen(false);void queueUniverseSlot(slot,fresh).catch(()=>setToast('SAVE FAILED — export a JSON backup now.'));};
-  const deleteUniverse=(slot:number)=>{try{localStorage.removeItem(`nexus-universe-${slot}`);}catch{}setSlots(old=>old.map((x,i)=>i===slot?null:x));void queueDeleteUniverseSlot(slot).catch(()=>setToast('Could not delete saved universe.'));};
+  const createUniverse=(slot:number)=>{if(!hydrated)return;const fresh=createManagedWorld(randomSeed());previousYear.current=fresh.year;setSlots(old=>old.map((x,i)=>i===slot?fresh:x));setWorld(fresh);setActiveSlot(slot);setUniverseOpen(false);void queueUniverseSlot(slot,fresh).catch(()=>setToast('SAVE FAILED — export a JSON backup now.'));};
+  const deleteUniverse=(slot:number)=>{const doomed=slots[slot];setConfirm({title:'Delete this universe?',body:`${doomed?`Universe ${slot+1} (seed ${doomed.seed}, year ${doomed.year})`:'This universe'} and all of its history will be removed from this device. Export it first if you might want it back.`,action:'Delete universe',danger:true,onYes:()=>removeUniverse(slot)});};
+  const removeUniverse=(slot:number)=>{const doomed=slots[slot];if(doomed)void forgetMainSave(doomed.seed).catch(()=>{});try{localStorage.removeItem(`nexus-universe-${slot}`);}catch{}setSlots(old=>old.map((x,i)=>i===slot?null:x));void queueDeleteUniverseSlot(slot).catch(()=>setToast('Could not delete saved universe.'));};
   const navigate=(p:Page)=>{setPage(p);setMenuOpen(false);window.scrollTo({top:0,behavior:'smooth'});};
   const openProfile=(id:string)=>{setSelectedId(id);setProfileTab('Overview');};
   const busy=!hydrated||!!staged||!!playback;
@@ -141,14 +151,15 @@ export function App(){
   const skipTournamentStage=()=>{if(!hydrated||staged||!world.activeTournamentId)return;setWorld(old=>resolveTournamentStage(old));};
   const finishTournament=()=>{if(!hydrated||staged||!world.activeTournamentId)return;setWorld(old=>resolveWholeTournament(old));setToast('Tournament concluded · champion and legacy honors recorded');};
   const finishWatching=()=>{if(!staged)return;setWorld(staged.fightId?settlePick(staged.world,getFight(staged.world,staged.fightId)):staged.world);setStaged(null);setPage(getFight(staged.world,staged.fightId)?.tournamentId?'Tournaments':'Fight Night');};
-  const importFile=async(file?:File)=>{if(!file)return;try{const data:unknown=JSON.parse(await file.text());const imported=upgradeWorld(data);if(!imported)throw Error('Not a compatible NEXUS world save.');previousYear.current=imported.year;setFinaleYear(null);setWorld(imported);setSelectedId(null);setToast('World save imported successfully');}catch(e){setToast(e instanceof Error?e.message:'Unable to read save file');}};
+  const importFile=async(file?:File)=>{if(!file)return;try{const data:unknown=JSON.parse(await file.text());const imported=upgradeWorld(data);if(!imported)throw Error('Unable to import: not a compatible NEXUS world save.');setConfirm({title:'Replace this universe?',body:`The imported world (seed ${imported.seed}, year ${imported.year}) will replace universe ${(activeSlot??0)+1} (year ${world.year}). Export the current one first if you want to keep it.`,action:'Replace universe',danger:true,onYes:()=>{previousYear.current=imported.year;setFinaleYear(null);setWorld(imported);setSelectedId(null);setToast('World save imported successfully');}});}catch(e){setToast(e instanceof Error&&e.message.startsWith('Unable')?e.message:'Unable to read save file');}};
   const startNew=(seed:number)=>{previousYear.current=START_YEAR;setFinaleYear(null);setWorld(createManagedWorld(seed));setStaged(null);setSelectedId(null);setResetOpen(false);setPage('Dashboard');setToast('New 2058 founding universe created');};
   const navGroups:{heading:string;items:{name:Page;label:string;icon:React.ReactNode}[]}[]=[
     {heading:'THE CIRCUIT',items:[{name:'Dashboard',label:'Overview',icon:<LayoutDashboard size={19}/>},{name:'Event Calendar',label:'Calendar',icon:<CalendarClock size={19}/>},{name:'Fight Night',label:'Fight Night',icon:<Swords size={19}/>},{name:'Tournaments',label:'Tournaments',icon:<Medal size={19}/>}]},
     {heading:'SCOUT & EXPLORE',items:[{name:'Divisions',label:'Divisions',icon:<Shield size={19}/>},{name:'Fighters',label:'Fighter Database',icon:<Users size={19}/>},{name:'Fight Center',label:'Fight Archive',icon:<BookOpen size={19}/>}]},
     {heading:'THE CHRONICLE',items:[{name:'Statistics',label:'Statistics',icon:<BarChart3 size={19}/>},{name:'Offseason',label:'Offseason',icon:<Activity size={19}/>},{name:'World History',label:'World History',icon:<FileClock size={19}/>}]}];
+  const toastEl=toast?<div className={`toast ${isAlert(toast)?'is-alert':''}`} role={isAlert(toast)?'alert':'status'}><Info size={16}/>{toast}{isAlert(toast)&&toast.startsWith('SAVE FAILED')&&<button className="toast-action" onClick={()=>exportWorld(world)}>Export</button>}<button aria-label="Dismiss message" onClick={()=>setToast('')}><X size={14}/></button></div>:null;
   if(universeOpen&&!hydrated)return <div className="game-loading"><strong>RESTORING SAVED UNIVERSES…</strong></div>;
-  if(universeOpen)return <UniverseHub slots={slots} onOpen={openUniverse} onCreate={createUniverse} onDelete={deleteUniverse}/>;
+  if(universeOpen)return <><UniverseHub slots={slots} onOpen={openUniverse} onCreate={createUniverse} onDelete={deleteUniverse}/>{confirm&&<ConfirmDialog c={confirm} onCancel={()=>setConfirm(null)}/>}{toastEl}</>;
   const slotNow=CALENDAR[world.round];
   return <div className={`nx-app ${!hydrated?'app-loading':''}`}>
     {menuOpen&&<div className="nx-scrim" onClick={()=>setMenuOpen(false)}/>}
@@ -162,7 +173,7 @@ export function App(){
         <div className="nx-when">{world.draft?<button className="nx-draft" onClick={()=>navigate('Offseason')}><Lamp tone="amber"/>Offseason<span className="nx-draft-more"> · draft room open</span></button>:<><strong>{slotNow?.month||'January'}</strong><span>{slotNow?.kind==='major'?'Big event':`Week ${slotNow?.week}`}</span></>}</div>
         <div className="nx-sim" role="group" aria-label="Simulation"><button className="nx-btn nx-btn-lead" onClick={prepareEvent}><Zap size={16}/><span>Next event</span></button><button className="nx-btn" onClick={simulateToBig}><Crown size={16}/><span>Next big event</span></button><button className="nx-btn" onClick={()=>simulate(1)} title="Simulate the rest of this season"><CalendarClock size={16}/><span>Sim year</span></button></div>
         <div className="nx-year"><span className="nx-year-label">Year</span><BoardNum value={world.year}/></div>
-        <div className="nx-tools"><button className="nx-icon" onClick={()=>exportWorld(world)} title="Export world save" aria-label="Export world save"><Download size={18}/></button><button className="nx-icon" onClick={()=>importRef.current?.click()} title="Import world save" aria-label="Import world save"><Upload size={18}/></button><button className="nx-icon" onClick={()=>setResetOpen(true)} title="New universe" aria-label="New universe"><RefreshCcw size={18}/></button></div></header>
+        <div className="nx-tools"><button className="nx-icon" onClick={()=>exportWorld(world)} title="Export world save" aria-label="Export world save"><Download size={18}/></button><button className="nx-icon" onClick={()=>importRef.current?.click()} title="Import world save" aria-label="Import world save"><Upload size={18}/></button><button className="nx-icon" onClick={()=>setUniverseOpen(true)} title="Saved universes" aria-label="Saved universes"><LayoutGrid size={18}/></button><button className="nx-icon" onClick={()=>setResetOpen(true)} title="New universe" aria-label="New universe"><RefreshCcw size={18}/></button></div></header>
       <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={e=>{void importFile(e.target.files?.[0]);e.target.value='';}}/>
       <div className="nx-content"><Suspense fallback={<PageLoading/>}>
         {page==='Dashboard'&&<>
@@ -215,7 +226,8 @@ export function App(){
     <nav className="nx-dock" aria-label="Quick navigation">{([{name:'Dashboard',label:'Home',icon:<LayoutDashboard size={19}/>},{name:'Event Calendar',label:'Calendar',icon:<CalendarClock size={19}/>},{name:'Fight Night',label:'Fight Night',icon:<Swords size={19}/>},{name:'Fighters',label:'Fighters',icon:<Users size={19}/>} ] as {name:Page;label:string;icon:React.ReactNode}[]).map(item=><button key={item.name} aria-current={page===item.name?'page':undefined} onClick={()=>navigate(item.name)}>{item.icon}<span>{item.label}</span></button>)}</nav>
     {resetOpen&&<NewWorldDialog onCancel={()=>setResetOpen(false)} onCreate={startNew}/>}
     {!hydrated&&<div className="game-loading"><div className="logo-glyph"><span>N</span></div><strong>RESTORING YOUR NEXUS UNIVERSE</strong></div>}
-    {toast&&<div className="toast"><Info size={16}/>{toast}<button onClick={()=>setToast('')}><X size={14}/></button></div>}
+    {confirm&&<ConfirmDialog c={confirm} onCancel={()=>setConfirm(null)}/>}
+    {toastEl}
   </div>;
 }
 /** The player's corner: followed fighters, their latest news, and the pick'em record. */

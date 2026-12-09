@@ -318,9 +318,9 @@ function bookBrandTitle(w:World,brand:Brand,rng:Random,index:RivalStats,booked:S
  return first&&second?{a:first.id,b:second.id,kind:'interim',brand}:null;
 }
 /** Title eliminator: the strongest contenders (star power breaks near-ties), never champions, the mandatory challenger or a title-shot holder. */
-function bookEliminator(w:World,brand:Brand,booked:Set<string>):Booking|null{
+function bookEliminator(w:World,brand:Brand,booked:Set<string>,relaxed=false):Booking|null{
  const c=w.crowns![brand];
- const list=availableIn(w,TOP_DIVISION[brand],booked).filter(f=>![c.championId,c.interimId,c.mandatoryId,w.titleShot?.fighterId].includes(f.id)&&earnedContenderSpot(w,f));
+ const list=availableIn(w,TOP_DIVISION[brand],booked).filter(f=>![c.championId,c.interimId,c.mandatoryId,w.titleShot?.fighterId].includes(f.id)&&(relaxed||earnedContenderSpot(w,f)));
  // Ranked contenders (top 6) first, so the winner leaves with a win over a top-5 contender.
  const ranked=list.filter(f=>f.rank>=1&&f.rank<=6).sort((a,b)=>byTitleMerit(w,a,b)),rest=list.filter(f=>!ranked.includes(f)).sort((a,b)=>byTitleMerit(w,a,b));
  const order=[...ranked,...rest];
@@ -441,7 +441,8 @@ export function prepareCircuitRound(w:World,rng:Random):void{
   }
   // Nobody has earned a shot at the champion yet: the title brand stages an eliminator instead.
   if(titleBrand&&!specials.some(p=>p.titleFight&&p.belt===titleBrand)&&!specials.some(p=>p.kind==='eliminator'&&p.belt===titleBrand)){
-   const eliminator=bookEliminator(w,titleBrand,taken);
+   // If nobody is even on a win streak (say, after the Surge), the ranked contenders still fight it out.
+   const eliminator=bookEliminator(w,titleBrand,taken)??bookEliminator(w,titleBrand,taken,true);
    if(eliminator){taken.add(eliminator.a);taken.add(eliminator.b);reserved.add(eliminator.a);reserved.add(eliminator.b);specials.push(toPending(w,eliminator,slot.name));}
   }
   if(titleBrand&&!specials.some(p=>p.kind==='eliminator'&&p.belt!==titleBrand)){

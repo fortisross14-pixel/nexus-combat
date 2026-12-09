@@ -66,7 +66,28 @@ export async function readUniverseSlots():Promise<(World|null)[]>{
  try{
   const tx=db.transaction(STORE,'readonly');const store=tx.objectStore(STORE);
   const records=await Promise.all([0,1,2].map(i=>asPromise(store.get(`slot-${i}`))));
-  return records.map(value=>value?upgradeWorld(value):null);
+  const worlds=records.map(value=>{if(!value)return null;try{return upgradeWorld(value);}catch{return null;}});
+  unreadableSlots.length=0;
+  const broken=[0,1,2].filter(i=>records[i]&&!worlds[i]);
+  if(broken.length){
+   // Never let a save this build cannot read be overwritten: keep the raw record under its own key.
+   const wtx=db.transaction(STORE,'readwrite'),wstore=wtx.objectStore(STORE);
+   for(const i of broken){const key=`slot-${i}-unreadable`;const kept=await asPromise(wstore.get(key));if(!kept)wstore.put(records[i],key);unreadableSlots.push(i);}
+   await done(wtx);
+  }
+  return worlds;
+ }finally{db.close();}
+}
+/** Slots whose saved record could not be read on the last load (kept as `slot-N-unreadable`). */
+export const unreadableSlots:number[]=[];
+/** Deleting a universe also drops the recovery copy of it, so it does not come back on reload. */
+export async function forgetMainSave(seed:number):Promise<void>{
+ const db=await database();try{
+  const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);
+  const main=await asPromise(store.get(KEY)) as MainRecord|World|undefined;
+  const mainSeed=main?('archived' in main?main.world.seed:main.seed):undefined;
+  if(mainSeed===seed){store.delete(KEY);written={worldId:'',years:new Set()};}
+  await done(tx);
  }finally{db.close();}
 }
 export async function storeUniverseSlot(slot:number,world:World):Promise<void>{

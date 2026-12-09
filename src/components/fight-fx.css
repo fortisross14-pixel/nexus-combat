@@ -145,7 +145,7 @@
 @media(prefers-reduced-motion:reduce){
  .fx-region.fx-lv4 path,.fx-tone-rout .fx-mo-label,.fx-stage .arena-surface .arena-athlete{animation:none!important}
  .fx-stain.is-fresh,.fx-burst,.fx-moment strong,.lv.fx-quake,.fx-finish-copy strong,.fx-finish-flash,.fx-finish-splat,.fx-taps i,.lv-corner .lv-stamp{animation:none!important}
- .fx-burst{display:none}
+ .fx-burst,.fx-finish-flash{display:none}
  .fx-moment{animation:fx-moment-still 1.7s step-end both}
  @keyframes fx-moment-still{0%{opacity:1}100%{opacity:0}}
  .fx-finish-copy span,.fx-finish-copy small,.fx-finish-copy em{animation:none!important}
