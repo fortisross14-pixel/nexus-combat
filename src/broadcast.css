@@ -1,0 +1,86 @@
+/* BROADCAST — the game's menu and navigation style: TV sports graphics.
+   Steel-blue neutrals, gold highlights, angled cuts, uppercase labels.
+   Hover slides in a gold bar, press flashes gold, screens wipe in from the left.
+   The live fight arena keeps its own controls (anything inside .lv is left alone). */
+
+html{
+ --n0:#06080f;--n1:#0a0e18;--n2:#111725;--n3:#172033;--n4:#212c44;--n5:#2e3b58;--n6:#4d5d80;--n7:#8b98b5;--n8:#b8c2d8;--n9:#e6ebf5;
+ --amber:#ffb12e;--amber-ink:#1a1000;--title:#f5d47a;--gold:#ffb12e;--gold-soft:#ffb12e24;--cut:10px;
+ --steel:linear-gradient(180deg,#1d2840,#131b2c);--steel-hi:linear-gradient(180deg,#2b3b5e,#1d2840);
+}
+html :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ── Shell ── */
+html .nx-app{background:radial-gradient(1200px 520px at 62% -140px,#ffb12e1a,transparent 70%),radial-gradient(900px 700px at 110% 60%,#3a5bd914,transparent 70%),var(--n1)}
+html .nx-rail{background:linear-gradient(180deg,#0d1322,#06080f);border-right:1px solid #ffb12e1f}
+html .nx-top{background:#0a0e18f0;box-shadow:0 1px #ffb12e40}
+html .nx-nav-label{color:var(--gold);opacity:.8}
+
+/* ── Side menu ── */
+html .nx-nav-item{text-transform:uppercase;letter-spacing:.08em;font:700 12.5px var(--font-ui);clip-path:polygon(0 0,100% 0,calc(100% - var(--cut)) 100%,0 100%);transition:background .15s,color .15s,padding .15s}
+html .nx-nav-item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:var(--gold);transition:width .15s}
+html .nx-nav-item:hover{background:linear-gradient(90deg,var(--gold-soft),transparent);color:#fff;padding-left:16px}
+html .nx-nav-item:hover::before{width:3px}
+html .nx-nav-item:active{background:#ffb12e55}
+html .nx-nav-item[aria-current=page]{background:linear-gradient(90deg,var(--gold),#ffb12e00 140%);color:var(--amber-ink);padding-left:16px}
+html .nx-nav-item[aria-current=page] svg{color:var(--amber-ink)}
+html .nx-nav-item[aria-current=page]::after{display:none}
+
+/* ── Phone dock ── */
+html .nx-dock{background:linear-gradient(180deg,#0d1322,#06080f);border-top:1px solid #ffb12e40}
+html .nx-dock button{text-transform:uppercase;letter-spacing:.06em;font-weight:800;font-size:10.5px;transition:color .15s,background .15s}
+html .nx-dock button:active{background:var(--gold-soft)}
+html .nx-dock button[aria-current=page]{color:var(--gold);box-shadow:inset 0 3px 0 var(--gold);background:linear-gradient(180deg,#ffb12e1f,transparent)}
+
+/* ── Buttons ── */
+html :is(.nx-btn,.bd-btn,.btn):not(.lv *){text-transform:uppercase;letter-spacing:.08em;font:800 12px var(--font-ui);border:0;border-radius:0;background:var(--steel);color:var(--n9);clip-path:polygon(var(--cut) 0,100% 0,calc(100% - var(--cut)) 100%,0 100%);padding:0 22px;transition:background .12s,color .12s,transform .08s,box-shadow .12s}
+html :is(.nx-btn,.bd-btn,.btn):not(.lv *):hover{background:var(--steel-hi);color:#fff;box-shadow:inset 0 -3px var(--gold)}
+html :is(.nx-btn,.bd-btn,.btn):not(.lv *):active{background:var(--gold);color:var(--amber-ink);transform:translateY(1px)}
+html :is(.nx-btn-next,.bd-btn-next,.btn-primary):not(.lv *){background:linear-gradient(180deg,#ffc14f,var(--gold));color:var(--amber-ink)}
+html :is(.nx-btn-next,.bd-btn-next,.btn-primary):not(.lv *):hover{background:linear-gradient(180deg,#ffd27a,var(--gold));color:var(--amber-ink);box-shadow:inset 0 -3px var(--amber-ink)}
+html :is(.bd-btn-quiet,.btn-quiet):not(.lv *){background:transparent;color:var(--n8)}
+html .btn-danger{background:linear-gradient(180deg,#ff5a4a,#d3392b);color:#fff}
+html .btn-danger:hover{background:linear-gradient(180deg,#ff7466,#e0402f);color:#fff}
+html .nx-icon:not(.lv *){border-radius:0;transition:color .12s,box-shadow .12s,background .12s}
+html .nx-icon:not(.lv *):hover{color:var(--gold);background:var(--gold-soft);box-shadow:inset 0 -2px var(--gold)}
+html .nx-icon:not(.lv *):active{background:var(--gold);color:var(--amber-ink)}
+html .nx-draft{clip-path:polygon(var(--cut) 0,100% 0,calc(100% - var(--cut)) 100%,0 100%);padding:0 18px}
+
+/* ── Tabs and segmented switches (all screens) ── */
+html :is(.chronicle-tabs,.tr-subtabs,.tr-tabs,.sr-tabs,.fight-report-tabs,.belt-tabs,.ledger-filters,.cal-scope,.scope-switch,.dr-tabs,.legacy-tabs,.profile-tabs){gap:2px;border-bottom:1px solid var(--n4)}
+html :is(.chronicle-tabs,.tr-subtabs,.tr-tabs,.sr-tabs,.fight-report-tabs,.belt-tabs,.ledger-filters,.cal-scope,.scope-switch,.dr-tabs,.legacy-tabs,.profile-tabs) button{background:transparent!important;border:0!important;border-radius:0!important;color:var(--n7)!important;box-shadow:inset 0 -3px 0 transparent!important;font:800 11.5px var(--font-ui)!important;letter-spacing:.1em!important;text-transform:uppercase;transition:color .15s,background .15s,box-shadow .15s}
+html :is(.chronicle-tabs,.tr-subtabs,.tr-tabs,.sr-tabs,.fight-report-tabs,.belt-tabs,.ledger-filters,.cal-scope,.scope-switch,.dr-tabs,.legacy-tabs,.profile-tabs) button:hover{color:#fff!important;background:linear-gradient(0deg,var(--gold-soft),transparent)!important;box-shadow:inset 0 -3px 0 #ffb12e66!important}
+html :is(.chronicle-tabs,.tr-subtabs,.tr-tabs,.sr-tabs,.fight-report-tabs,.belt-tabs,.ledger-filters,.cal-scope,.scope-switch,.dr-tabs,.legacy-tabs,.profile-tabs) button:is(.active,[aria-selected=true],[aria-pressed=true]){color:var(--gold)!important;background:linear-gradient(0deg,#ffb12e14,transparent)!important;box-shadow:inset 0 -3px 0 var(--gold)!important}
+html .tr-vtabs button{border-radius:0;border-color:var(--n4);background:var(--steel);transition:box-shadow .15s,background .15s}
+html .tr-vtabs button:hover{background:var(--steel-hi);box-shadow:inset 3px 0 var(--gold)}
+html .tr-vtabs button:is(.active,[aria-selected=true]){box-shadow:inset 4px 0 var(--gold);border-color:#ffb12e66}
+
+/* ── Panels: steel plates with a gold corner tick ── */
+html :is(.nx-content .panel,.stat-tile,.bd,.hm-next,.hm-crowns){background:linear-gradient(225deg,var(--gold) 0 7px,transparent 7px) top right/14px 14px no-repeat,linear-gradient(160deg,#172238,#0f1523 70%)!important;border-color:var(--n4)!important}
+
+/* ── Lists, tables, selectors ── */
+html .fighter-table th,html .ah-table thead th{color:var(--n7);text-transform:uppercase;letter-spacing:.1em;border-bottom:2px solid #ffb12e55}
+html :is(.table-row-action,.fighter-table tbody tr,.ah-table tbody tr){transition:background .12s,box-shadow .12s}
+html :is(.table-row-action,.fighter-table tbody tr,.ah-table tbody tr):hover{background:linear-gradient(90deg,var(--gold-soft),transparent 70%);box-shadow:inset 3px 0 var(--gold)}
+html .division-selector button{transition:background .15s,color .15s,box-shadow .15s}
+html .division-selector button:hover{background:linear-gradient(90deg,var(--gold-soft),transparent);color:#fff;box-shadow:inset 3px 0 #ffb12e88}
+html .division-selector button.active{background:linear-gradient(90deg,#ffb12e33,transparent);color:#fff;box-shadow:inset 3px 0 var(--gold)}
+
+/* ── Inputs ── */
+html :is(.text-input,select,input[type=search],input[type=text],input[type=number]):not(.lv *){border-radius:0;background:#0d1322;border:1px solid var(--n5);color:var(--n9);transition:border-color .12s,box-shadow .12s}
+html :is(.text-input,select,input[type=search],input[type=text],input[type=number]):not(.lv *):focus{border-color:var(--gold);box-shadow:0 0 0 3px #ffb12e33;outline:none}
+
+/* ── Dialogs and toasts ── */
+html .dialog{border-radius:0;border:1px solid var(--n5);border-top:3px solid var(--gold);background:linear-gradient(160deg,#172238,#0d1322);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%)}
+html .dialog h2{text-transform:uppercase;letter-spacing:.04em}
+html .toast{border-radius:0;border-color:#ffb12e88;background:#111725;box-shadow:inset 3px 0 var(--gold),0 12px 35px #05050688;color:var(--n9)}
+html .toast.is-alert{box-shadow:inset 3px 0 #ff6b6b,0 12px 35px #05050688}
+
+/* ── Screen changes: a quick wipe from the left ── */
+html .nx-content{animation:bc-wipe .32s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes bc-wipe{from{clip-path:inset(0 100% 0 0);transform:translateX(-24px);opacity:.4}to{clip-path:inset(0 0 0 0);transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){html .nx-content{animation:none}html .nx-nav-item,html .nx-nav-item::before{transition:none}}
+
+/* Home "this week" action: keep the label on one line */
+.hm-go-main{letter-spacing:.04em;font-size:12px;line-height:1.2;padding-inline:12px 16px;text-align:left;gap:8px}
+.hm-go-main svg:last-child{display:none}

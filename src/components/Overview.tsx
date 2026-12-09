@@ -52,7 +52,7 @@ export function Overview({world,onFighter,onFight,onEvent,onNav}:{world:World;on
  const tb=titleBrandAt(world.round);
  const context=tb?`${tb} title on the line`:world.round===PINNACLE_ROUND?'NOVA v ONYX':world.round===DOUBLES_ROUND?'The Doubles Crown':isContinentalRound(world.round)?'Continental titles':'';
  const when=whenFrom(world,world.year,world.round);
- const actionLabel=world.activeTournamentId?'Continue tournament':card?'Go to the event':special?'Open tournament':'Prepare the event';
+ const actionLabel=world.activeTournamentId?'Continue tournament':card?'Go to the event':special?'Open tournament':'Prepare event';
  const mainSlot=booked&&booked.at.round!==world.round?`Main event · ${slotName(booked.at.year,booked.at.round)}, ${CALENDAR[booked.at.round].month}`:'Main event';
  const tags=ba&&bb?boutTags(world,ba,bb,{kind:booked!.kind,titleFight:!!booked!.title,division:ba.division}).slice(0,3):[];
 
