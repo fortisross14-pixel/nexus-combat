@@ -1,4 +1,5 @@
 import {HonorsArchive} from './HonorsArchive';
+import {AnnualHistory} from './AnnualHistory';
 import {useMemo,useState} from 'react';
 import {Flag} from './Flag';
 import {Award,Crown,Globe2,Medal,TrendingDown,TrendingUp,Users} from 'lucide-react';
@@ -7,11 +8,12 @@ import {CrownLineage} from './LiveArena';
 import {baseOf} from '../engine/career';
 import {hallOfFameEntries} from '../engine/legacy';
 import type {Fighter,World} from '../engine/types';
-type Tab='Timeline'|'Hall of Fame'|'Belt lineage'|'All competitions'|'Offseason report';
+type Tab='Year by year'|'Timeline'|'Hall of Fame'|'Belt lineage'|'All competitions'|'Offseason report';
 const change=(f:Fighter,y:number)=>baseOf(f,y)-baseOf(f,Math.max(f.joinedYear,y-1));
 export function WorldChronicle({world,onFighter}:{world:World;onFighter:(id:string)=>void}){
- const [tab,setTab]=useState<Tab>('Timeline');const f=(id:string)=>world.fighters.find(x=>x.id===id);const hall=hallOfFameEntries(world);const retired=world.fighters.filter(f=>f.retiredYear===world.year||f.retiredYear===world.year-1);const spawned=world.fighters.filter(f=>f.joinedYear===world.year||f.joinedYear===world.year-1);const movers=useMemo(()=>world.fighters.filter(f=>f.status==='active').map(f=>({f,d:change(f,world.year)})).sort((a,b)=>b.d-a.d),[world]);
- return <section className="world-chronicle"><header className="pg-head"><div className="pg-head-text"><h1>World chronicle</h1><p className="pg-meta">Permanent history · Nexus chronicle</p><p className="pg-desc">Track the people and titles that survive beyond a single season.</p></div></header><nav className="chronicle-tabs">{(['Timeline','Hall of Fame','Belt lineage','All competitions'] as Tab[]).map(x=><button key={x} className={tab===x?'active':''} onClick={()=>setTab(x)}>{x==='Belt lineage'?'Titles & honours':x}</button>)}</nav>
+ const [tab,setTab]=useState<Tab>('Year by year');const f=(id:string)=>world.fighters.find(x=>x.id===id);const hall=hallOfFameEntries(world);const retired=world.fighters.filter(f=>f.retiredYear===world.year||f.retiredYear===world.year-1);const spawned=world.fighters.filter(f=>f.joinedYear===world.year||f.joinedYear===world.year-1);const movers=useMemo(()=>world.fighters.filter(f=>f.status==='active').map(f=>({f,d:change(f,world.year)})).sort((a,b)=>b.d-a.d),[world]);
+ return <section className="world-chronicle"><header className="pg-head"><div className="pg-head-text"><h1>World chronicle</h1><p className="pg-meta">Permanent history · Nexus chronicle</p><p className="pg-desc">Track the people and titles that survive beyond a single season.</p></div></header><nav className="chronicle-tabs">{(['Year by year','Timeline','Hall of Fame','Belt lineage','All competitions'] as Tab[]).map(x=><button key={x} className={tab===x?'active':''} onClick={()=>setTab(x)}>{x==='Belt lineage'?'Titles & honours':x}</button>)}</nav>
+ {tab==='Year by year'&&<AnnualHistory world={world} onFighter={onFighter}/>}
  {tab==='All competitions'&&<HonorsArchive world={world} onFighter={onFighter}/>}
  {tab==='Timeline'&&<div className="chronicle-grid"><section className="panel"><h2>World timeline</h2>{world.seasons.slice().reverse().map(s=><div className="chronicle-season" key={s.year}><strong>{s.year}</strong><span>{s.fights||0} bouts · {s.newcomers} new · {s.retirements} retired</span><small>{s.promotions} promotions · {s.relegations} relegations</small></div>)}</section><section className="panel"><h2>Historic notes</h2>{world.iconicMoments.slice(-8).reverse().map(m=><div className="chronicle-note" key={m.id}><b>{m.year} · {m.category}</b><strong>{m.title}</strong><p>{m.description}</p></div>)}</section></div>}
  {tab==='Hall of Fame'&&<section className="panel"><h2><Award size={18}/> Hall of Fame</h2><div className="chronicle-people">{hall.map(h=><button key={h.fighterId} onClick={()=>onFighter(h.fighterId)}><Avatar fighter={h.fighter} size={70}/><span><b>{h.fighter.name}</b><small><Flag code={h.fighter.flag}/> {h.fighter.country} · inducted {h.inductedYear}</small><em>{h.reason}</em></span><strong>{h.score}</strong></button>)}{!hall.length&&<p className="empty-msg">No inductions yet. Legends are judged when their careers end.</p>}</div></section>}
