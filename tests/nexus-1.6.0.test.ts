@@ -1,8 +1,10 @@
+import {LF} from '../src/engine/archive';
 import {describe,it,expect} from 'vitest';
 import {createWorld,advanceRound,prepareNextEvent,resolveCurrentEvent,upgradeWorld} from '../src/engine/world';
 import {simulateCombat,MENTALITY_EFFECTS,STAT} from '../src/engine/combat';
 import {Random} from '../src/engine/random';
 import {TOP_DIVISION} from '../src/engine/constants';
+import {topContenderWins} from '../src/engine/competition';
 
 
 describe('NEXUS 1.6 founding season and fight-night identity',()=>{
@@ -28,7 +30,11 @@ describe('NEXUS 1.6 founding season and fight-night identity',()=>{
    let w=createWorld(seed);
    for(let i=0;i<48;i++)w=advanceRound(w);
    const titled=(w.ledger[2058]??[]).filter(e=>e.bt==='NOVA'||e.bt==='ONYX');
-   expect(titled.map(e=>`${e.e}:${e.bt}`)).toEqual(['4:NOVA','8:ONYX','12:NOVA','20:ONYX','28:NOVA','36:ONYX','40:NOVA','44:ONYX']);
+   // Every brand title night holds that brand's title fight, or an eliminator when nobody has earned the shot.
+   const nights:[number,string][]=[[4,'NOVA'],[8,'ONYX'],[12,'NOVA'],[20,'ONYX'],[28,'NOVA'],[36,'ONYX'],[40,'NOVA'],[44,'ONYX']];
+   for(const [round,belt] of nights)expect((w.ledger[2058]??[]).some(e=>e.e===round&&(e.bt===belt||(!!(e.f&LF.ELIMINATOR)&&e.d===TOP_DIVISION[belt as 'NOVA'])))).toBe(true);
+   expect(titled.every(e=>nights.some(([r,b])=>r===e.e&&b===e.bt))).toBe(true);
+   expect(titled.length).toBeGreaterThanOrEqual(5);
    const opener=titled.find(e=>e.e===4)!;
    expect(opener.d).toBe(TOP_DIVISION.NOVA);
    const second=titled.find(e=>e.e===8)!;
@@ -65,4 +71,28 @@ describe('fight mentality is a mechanical attribute',()=>{
   expect(MENTALITY_EFFECTS.Crazy.energyFactor).toBeGreaterThan(1);
   expect(MENTALITY_EFFECTS.Conservative.energyFactor).toBeLessThan(1);
  });
+});
+
+describe('title challengers earn their shot',()=>{
+ it('only books top-4 contenders on a win streak with a win over a top-5 contender against a sitting champion',()=>{
+  for(const seed of [3,88]){
+   let w=createWorld(seed);let checked=0;
+   for(let i=0;i<96;i++){
+    w=prepareNextEvent(w);
+    for(const p of w.pendingCard??[]){
+     if(!p.titleFight||(p.belt!=='NOVA'&&p.belt!=='ONYX')||p.kind==='pinnacle')continue;
+     const c=w.crowns![p.belt];if(!c.championId)continue;
+     for(const id of [p.fighterA,p.fighterB]){
+      if(id===c.championId||id===c.interimId)continue;
+      const f=w.fighters.find(x=>x.id===id)!;checked++;
+      expect(f.rank).toBeGreaterThanOrEqual(1);expect(f.rank).toBeLessThanOrEqual(4);
+      expect(f.record.streak).toBeGreaterThan(0);
+      expect(topContenderWins(w,f)).toBeGreaterThanOrEqual(1);
+     }
+    }
+    w=advanceRound(w);
+   }
+   expect(checked).toBeGreaterThan(3);
+  }
+ },120000);
 });

@@ -182,10 +182,13 @@ function resolveBout(w:World,rng:Random,idA:string,idB:string,opts:BoutOptions={
  a.rankingPoints=clamp(oldPointsA+shift,850,2050);b.rankingPoints=clamp(oldPointsB-shift,850,2050);
  // A newly arrived fighter must establish form in THIS division before championship contention.
  if(!opts.kind||!['title','interim','unification','pinnacle','contract','eliminator'].includes(opts.kind)){
-  for(const fighter of [a,b]){if(!fighter.titlePath||fighter.titlePath.division!==fighter.division)fighter.titlePath={division:fighter.division,wins:0,eliminatorWins:0};}
+  for(const fighter of [a,b]){if(!fighter.titlePath||fighter.titlePath.division!==fighter.division)fighter.titlePath={division:fighter.division,wins:0,eliminatorWins:0,topWins:0};}
   const victorious=[a,b].find(f=>f.id===result.winnerId);if(victorious)victorious.titlePath!.wins++;
  }
- if(opts.kind==='eliminator'){const victorious=[a,b].find(f=>f.id===result.winnerId);if(victorious){if(!victorious.titlePath||victorious.titlePath.division!==victorious.division)victorious.titlePath={division:victorious.division,wins:0,eliminatorWins:0};victorious.titlePath.eliminatorWins++;}}
+ if(opts.kind==='eliminator'){const victorious=[a,b].find(f=>f.id===result.winnerId);if(victorious){if(!victorious.titlePath||victorious.titlePath.division!==victorious.division)victorious.titlePath={division:victorious.division,wins:0,eliminatorWins:0,topWins:0};victorious.titlePath.eliminatorWins++;}}
+ // A win over a champion or a top-5 contender of the same division is what earns a title shot.
+ if(result.winnerId&&a.division===b.division){const won=result.winnerId===a.id?a:b,lostRank=result.winnerId===a.id?oldB:oldA;
+  if(lostRank>=0&&lostRank<=5){if(!won.titlePath||won.titlePath.division!==won.division)won.titlePath={division:won.division,wins:0,eliminatorWins:0,topWins:0};won.titlePath.topWins=topContenderWins(w,won)+1;}}
  if(result.winnerId===null){a.record.draws++;b.record.draws++;a.record.streak=0;b.record.streak=0;}
  else {
   const defeated=result.winnerId===a.id?b:a;
@@ -269,9 +272,20 @@ export function currentDivisionWins(w:World,f:Fighter){
  for(const y of [w.year-1,w.year])for(const e of w.ledger[y]??[])if(!e.t&&e.d===f.division&&e.w===f.id)wins++;
  return wins;
 }
+/** Wins in the current division over a champion or a top-5 contender. Saves from before this
+    rule rebuild the count from the fights still on file. */
+export function topContenderWins(w:World,f:Fighter){
+ if(f.titlePath?.division===f.division&&f.titlePath.topWins!==undefined)return f.titlePath.topWins;
+ let n=0;
+ for(const x of w.fights){if(x.division!==f.division||x.winnerId!==f.id||x.tag||x.year<w.year-1)continue;const lost=x.fighterA===f.id?x.rankBeforeB:x.rankBeforeA;if(lost>=0&&lost<=5)n++;}
+ return n;
+}
+/** Feeder bouts (eliminators): proven in the division and coming off a win. */
 const earnedContenderSpot=(w:World,f:Fighter)=>currentDivisionWins(w,f)>=1&&f.record.streak>0;
-const eligibleTitleChallenger=(w:World,f:Fighter)=>currentDivisionWins(w,f)>=1;
-const titleMerit=(w:World,f:Fighter)=>currentDivisionWins(w,f)*100+(f.record.streak>0?55:-70)+f.rankingPoints*.1+f.shape*2-f.rank;
+/** A title challenger is ranked in the top 4, has beaten a champion or top-5 contender in this
+    division, and won their last fight. Mandatory challengers and Pinnacle title shots must qualify too. */
+export const eligibleTitleChallenger=(w:World,f:Fighter)=>f.rank>=1&&f.rank<=4&&f.record.streak>0&&topContenderWins(w,f)>=1;
+const titleMerit=(w:World,f:Fighter)=>currentDivisionWins(w,f)*100+topContenderWins(w,f)*60+(f.record.streak>0?55:-70)+f.rankingPoints*.1+f.shape*2-f.rank;
 const byTitleMerit=(w:World,a:Fighter,b:Fighter)=>titleMerit(w,b)-titleMerit(w,a);
 
 /** A brand's title-night bout: title, interim or unification. A guaranteed title shot (won at The Pinnacle) comes first. */
@@ -284,8 +298,12 @@ function bookBrandTitle(w:World,brand:Brand,rng:Random,index:RivalStats,booked:S
  const shot=w.titleShot&&w.titleShot.brand===brand&&ok(w.titleShot.fighterId)&&eligibleTitleChallenger(w,get(w.titleShot.fighterId))?w.titleShot.fighterId:null;
  const next=(...exclude:(string|null|undefined)[])=>shot&&!exclude.includes(shot)?get(shot):ok(c.mandatoryId)&&!exclude.includes(c.mandatoryId)&&eligibleTitleChallenger(w,get(c.mandatoryId!))?get(c.mandatoryId!):undefined;
  if(!c.championId){
-  const first=next(c.interimId)??contenders(c.interimId)[0];if(!first)return null;
-  const second=contenders(first.id,c.interimId)[0];return second?{a:first.id,b:second.id,kind:'title',brand}:null;
+  // A vacant belt: qualified contenders first, then top-4 fighters coming off a win, and only for a
+  // belt nobody has ever held, the division's proven winners (the founding season has no top-5 wins yet).
+  const tiers=[contenders(c.interimId),pool.filter(f=>f.id!==c.interimId&&f.rank>=1&&f.rank<=4&&f.record.streak>0&&currentDivisionWins(w,f)>=1).sort((a,b)=>byTitleMerit(w,a,b))];
+  if(!c.reigns.length)tiers.push(pool.filter(f=>f.id!==c.interimId&&f.rank>=1&&f.rank<=4&&currentDivisionWins(w,f)>=1).sort((a,b)=>byTitleMerit(w,a,b)),pool.filter(f=>f.id!==c.interimId&&currentDivisionWins(w,f)>=1&&f.record.streak>0).sort((a,b)=>byTitleMerit(w,a,b)));
+  const first=next(c.interimId)??tiers.find(t=>t.length)?.[0];if(!first)return null;
+  const second=tiers.map(t=>t.find(f=>f.id!==first.id)).find(Boolean);return second?{a:first.id,b:second.id,kind:'title',brand}:null;
  }
  if(ok(c.championId)){
   if(ok(c.interimId))return {a:c.championId,b:c.interimId!,kind:'unification',brand};
@@ -303,9 +321,12 @@ function bookBrandTitle(w:World,brand:Brand,rng:Random,index:RivalStats,booked:S
 function bookEliminator(w:World,brand:Brand,booked:Set<string>):Booking|null{
  const c=w.crowns![brand];
  const list=availableIn(w,TOP_DIVISION[brand],booked).filter(f=>![c.championId,c.interimId,c.mandatoryId,w.titleShot?.fighterId].includes(f.id)&&earnedContenderSpot(w,f));
- const first=[...list].sort((a,b)=>byTitleMerit(w,a,b))[0];
+ // Ranked contenders (top 6) first, so the winner leaves with a win over a top-5 contender.
+ const ranked=list.filter(f=>f.rank>=1&&f.rank<=6).sort((a,b)=>byTitleMerit(w,a,b)),rest=list.filter(f=>!ranked.includes(f)).sort((a,b)=>byTitleMerit(w,a,b));
+ const order=[...ranked,...rest];
+ const first=order[0];
  if(!first)return null;
- const second=[...list].filter(f=>f.id!==first.id).sort((a,b)=>byTitleMerit(w,a,b))[0];
+ const second=order.find(f=>f.id!==first.id&&(first.rank>5||f.rank<=5))??order.find(f=>f.id!==first.id);
  return second?{a:first.id,b:second.id,kind:'eliminator',brand}:null;
 }
 /** The Pinnacle unifier: NOVA's champion against ONYX's (an interim champion or the top contender stands in). */
@@ -399,6 +420,8 @@ export function prepareCircuitRound(w:World,rng:Random):void{
   const livePlan=plan.length?plan:planMonth(w,rng,rivals,new Set());
   for(const b of livePlan){
    let use:Booking|null=fit(b.a)&&fit(b.b)&&!taken.has(b.a)&&!taken.has(b.b)?b:null;
+   // A planned title challenger who has since lost, or dropped out of the top 4, loses the shot.
+   if(use&&b.brand&&(b.kind==='title'||b.kind==='interim')){const c=w.crowns![b.brand];if(c.championId&&[b.a,b.b].some(id=>id!==c.championId&&id!==c.interimId&&!eligibleTitleChallenger(w,w.fighters.find(x=>x.id===id)!)))use=null;}
    // A booked fighter got hurt: rebook the same slot from who is fit tonight.
    if(!use){
     if(b.kind==='pinnacle')use=bookUnifier(w,taken);
@@ -416,7 +439,12 @@ export function prepareCircuitRound(w:World,rng:Random):void{
    const title=bookBrandTitle(w,titleBrand,rng,rivals,taken);
    if(title){taken.add(title.a);taken.add(title.b);reserved.add(title.a);reserved.add(title.b);specials.unshift(toPending(w,title,slot.name));}
   }
-  if(titleBrand&&!specials.some(p=>p.kind==='eliminator')){
+  // Nobody has earned a shot at the champion yet: the title brand stages an eliminator instead.
+  if(titleBrand&&!specials.some(p=>p.titleFight&&p.belt===titleBrand)&&!specials.some(p=>p.kind==='eliminator'&&p.belt===titleBrand)){
+   const eliminator=bookEliminator(w,titleBrand,taken);
+   if(eliminator){taken.add(eliminator.a);taken.add(eliminator.b);reserved.add(eliminator.a);reserved.add(eliminator.b);specials.push(toPending(w,eliminator,slot.name));}
+  }
+  if(titleBrand&&!specials.some(p=>p.kind==='eliminator'&&p.belt!==titleBrand)){
    const eliminator=bookEliminator(w,otherBrand(titleBrand),taken);
    if(eliminator){taken.add(eliminator.a);taken.add(eliminator.b);reserved.add(eliminator.a);reserved.add(eliminator.b);specials.push(toPending(w,eliminator,slot.name));}
   }

@@ -131,7 +131,7 @@ body{background:var(--n1);color:var(--n9)}
 .bd-link:hover{color:var(--n10);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--n6)}
 .bd-link small{display:inline;margin:0 0 0 4px;color:var(--n7);font-weight:500}
 .is-muted{color:var(--n7)}
-.is-live{display:inline-flex;align-items:center;gap:8px;color:var(--amber);font-weight:700}
+span.is-live{display:inline-flex;align-items:center;gap:8px;color:var(--amber);font-weight:700}
 
 /* ── Bout: two corners mirrored across the centre staff ───── */
 .bout{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,230px) minmax(0,1fr);align-items:stretch}
