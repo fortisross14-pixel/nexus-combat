@@ -1,0 +1,39 @@
+/* Colour directions. The default look has no data-theme. Each option re-tints the neutral scale
+   and adds lighting to the main surfaces; brand, result and title colours stay meaningful. */
+
+/* ── A · ARENA NIGHT: a lit arena. Blue-steel neutrals, warm spotlights, gold and blood accents. */
+html[data-theme=arena]{
+ --n0:#06080f;--n1:#0a0e18;--n2:#111725;--n3:#172033;--n4:#212c44;--n5:#2e3b58;--n6:#4d5d80;--n7:#8b98b5;--n8:#b8c2d8;--n9:#e6ebf5;
+ --amber:#ffb12e;--title:#f5d47a;--loss:#ff4d5e;
+}
+html[data-theme=arena] .nx-app{background:radial-gradient(1200px 520px at 62% -140px,#ffb12e1f,transparent 70%),radial-gradient(900px 600px at 105% 40%,#3a5bd91a,transparent 70%),var(--n1)}
+html[data-theme=arena] .nx-top{background:#0a0e18e6;backdrop-filter:blur(10px)}
+html[data-theme=arena] .nx-rail{background:linear-gradient(180deg,#0d1322,#06080f)}
+html[data-theme=arena] .nx-nav-item[aria-current],html[data-theme=arena] .nx-nav-item.active{box-shadow:inset 3px 0 var(--amber);background:linear-gradient(90deg,#ffb12e22,transparent)}
+html[data-theme=arena] .nx-content .panel,html[data-theme=arena] .ev-bout,html[data-theme=arena] .stat-tile{background:linear-gradient(160deg,#172238,#0f1523 70%)!important}
+html[data-theme=arena] .ev-bout.is-main{background:radial-gradient(600px 300px at 50% 0,#ffb12e26,transparent 70%),linear-gradient(180deg,#141c2e,#0a0e18)!important}
+
+/* ── B · BRAND CLASH: NOVA orange against ONYX violet, everywhere the brands meet. */
+html[data-theme=clash]{
+ --n0:#08060b;--n1:#0d0a12;--n2:#15111c;--n3:#1c1725;--n4:#282033;--n5:#372d45;--n6:#594b6e;--n7:#9a8daf;--n8:#c3b9d3;--n9:#ece7f4;
+ --amber:#ff9d3a;--nova:#ff7a2f;--onyx:#a66bff;
+}
+html[data-theme=clash] .nx-app{background:radial-gradient(900px 600px at 0 0,#ff7a2f1c,transparent 65%),radial-gradient(900px 600px at 100% 100%,#a66bff1f,transparent 65%),var(--n1)}
+html[data-theme=clash] .nx-top{background:#0d0a12e8;backdrop-filter:blur(10px);border-image:linear-gradient(90deg,var(--nova),var(--onyx)) 1}
+html[data-theme=clash] .nx-rail{background:linear-gradient(180deg,#1a0f12,#0d0a16)}
+html[data-theme=clash] .nx-content .panel,html[data-theme=clash] .stat-tile{background:linear-gradient(150deg,#1d1626,#130f19 70%)!important}
+html[data-theme=clash] .ev-bout{background:linear-gradient(90deg,#ff7a2f17,transparent 35%,transparent 65%,#a66bff1c)!important}
+html[data-theme=clash] .ev-bout.is-main{background:linear-gradient(90deg,#ff7a2f2e,#15111c 38%,#15111c 62%,#a66bff33)!important}
+html[data-theme=clash] .ev-bouts,html[data-theme=clash] .nx-content .panel{border-image:linear-gradient(90deg,#ff7a2f66,#a66bff66) 1}
+
+/* ── C · NEON OCTAGON: broadcast graphics. Deep indigo, electric cyan and hot magenta. */
+html[data-theme=neon]{
+ --n0:#05051a;--n1:#090a24;--n2:#0f1131;--n3:#15183f;--n4:#1f2352;--n5:#2c3170;--n6:#4a52a0;--n7:#8d94d6;--n8:#b9bfef;--n9:#e8eaff;
+ --amber:#22e4ff;--amber-ink:#001a20;--title:#ffd84a;--loss:#ff3d8b;--win:#4dffa6;
+}
+html[data-theme=neon] .nx-app{background:radial-gradient(1000px 500px at 50% -120px,#ff3d8b26,transparent 70%),radial-gradient(800px 600px at 0 100%,#22e4ff1a,transparent 70%),var(--n1)}
+html[data-theme=neon] .nx-top{background:#090a24e6;backdrop-filter:blur(10px);box-shadow:0 1px #22e4ff55}
+html[data-theme=neon] .nx-rail{background:linear-gradient(180deg,#120c35,#05051a)}
+html[data-theme=neon] .nx-content .panel,html[data-theme=neon] .ev-bout,html[data-theme=neon] .stat-tile{background:linear-gradient(160deg,#171a4a,#0e1030 70%)!important}
+html[data-theme=neon] .ev-bout.is-main{background:radial-gradient(500px 260px at 50% 0,#ff3d8b33,transparent 70%),linear-gradient(180deg,#141746,#090a24)!important;box-shadow:inset 0 0 0 1px #22e4ff66,0 0 40px #22e4ff22}
+html[data-theme=neon] .bd-btn-next{box-shadow:0 0 18px #22e4ff66}
