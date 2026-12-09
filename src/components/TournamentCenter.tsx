@@ -45,7 +45,7 @@ const KINDS:{kind:TournamentKind;round:number;blurb:string;when:string}[]=[
  {kind:'SURGE',round:SURGE_ROUND,blurb:'The 16 elite brand contenders and four continental champions enter every three minutes. Watch minute-by-minute survival, damage and elimination.',when:'Every April · the Royal Rumble'},
  {kind:'OLYMPIAD',round:OLYMPIAD_ROUND,blurb:'Forty contenders, single elimination, from the preliminaries to the gold medal bout.',when:'Every four years, in August'},
 ];
-type Sub='Overview'|'Annual view'|'History';
+export type Sub='Overview'|'Annual view'|'History';
 /** Runner-up: the beaten finalist, or the last fighter eliminated from the Surge. */
 const runnerUp=(t:Tournament)=>t.runnerUpId??(t.kind==='SURGE'?t.surgeMoments?.filter(m=>m.eliminatedId).at(-1)?.eliminatedId??null:null);
 function nextEdition(world:World,kind:TournamentKind){
@@ -136,7 +136,7 @@ function History({world,kind,onFighter}:{world:World;kind:TournamentKind;onFight
 }
 
 /** Country doubles: champion nation, ranking, the year's ties and the lineage of country reigns. */
-function Doubles({world,sub,onFighter,onFight}:{world:World;sub:Sub;onFighter:(id:string)=>void;onFight:(id:string)=>void}){
+export function Doubles({world,sub,onFighter,onFight}:{world:World;sub:Sub;onFighter:(id:string)=>void;onFight:(id:string)=>void}){
  const tag=world.tag;
  const ranking=useMemo(()=>doublesRanking(cloneTag(world)),[world]);
  const years=useMemo(()=>[...new Set((tag?.ties??[]).map(t=>t.year))].sort((a,b)=>b-a),[tag]);

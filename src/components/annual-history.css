@@ -21,3 +21,22 @@
 .ah-tag{display:block;margin-top:4px;letter-spacing:.04em}
 .ah-who:hover b,.ah-who:focus-visible b{color:var(--amber);text-decoration:underline}
 .ah-empty{color:var(--n6);font-size:13px}
+.hg-table{min-width:1080px}
+.hg-table th.hg-num,.hg-table td.hg-num{text-align:right;white-space:nowrap}
+.hg-table td.hg-num{font:700 15px var(--font-ui);color:var(--n8);font-variant-numeric:tabular-nums}
+.hg-table td.hg-points b{font:900 24px/1 var(--font-display);color:var(--title)}
+.hg-table td.hg-big{color:var(--title)}
+.hg-table td.hg-rank{font:900 22px/1 var(--font-display);color:var(--n7);width:40px}
+.hg-table tr:nth-child(-n+3) td.hg-rank{color:var(--title)}
+.hg-table tr.hg-active{background:linear-gradient(90deg,#ffa51f1f,transparent 60%)}
+.hg-table tr.hg-active td:first-child{box-shadow:inset 3px 0 var(--amber)}
+.hg-live{font-style:normal;font-weight:700;color:var(--amber)}
+.hg-table .hg-rec{font-size:13px}
+.hg-key{color:var(--n8);font-size:13px}
+.hg-key summary{cursor:pointer;color:var(--n9);font-weight:600}
+.hg-key ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px}
+.hg-key b{color:var(--title)}
+.hg-table td:nth-child(2){min-width:260px}
+.hg-table .ah-who small{white-space:nowrap}
+.hg-table th.hg-num{white-space:normal;max-width:72px;line-height:1.2;vertical-align:bottom}
+.hg-table th,.hg-table td{padding:9px 10px}

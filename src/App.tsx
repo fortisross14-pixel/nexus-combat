@@ -185,7 +185,7 @@ export function App(){
         
         {page==='Fight Night'&&<EventNight world={world} onPick={id=>setWorld(old=>makePick(old,id))} onPrepare={prepareEvent} onTournament={prepareEvent} onStart={startEvent} onFighter={openProfile} onFight={setSelectedFightId} onTape={(a,b)=>{setCompareId(a);setCompareWith(b);}}/>}
         {page==='Fight Center'&&<CombatDesk world={world} onSimRound={prepareEvent} onSimYear={()=>simulate(1)} onSelect={openProfile} onFight={setSelectedFightId}/> }
-        {page==='Divisions'&&<Divisions world={world} division={division} setDivision={setDivision} onFighter={openProfile}/>}
+        {page==='Divisions'&&<Divisions world={world} division={division} setDivision={setDivision} onFighter={openProfile} onFight={setSelectedFightId}/>}
         {page==='Fighters'&&<div className="fd">
           <header className="fd-head"><h1>Fighter database</h1><p>Every active competitor and retired veteran. Open a fighter for the full scouting report: ratings, record, career and honours.</p></header>
           <div className="fd-filters" role="search" aria-label="Filter fighters">

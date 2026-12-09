@@ -1,6 +1,7 @@
 import {BrandLogo} from './BrandLogo';
 import {useMemo,useState} from 'react';
 import {TitleLineage} from './TitleLineage';
+import {DoublesDivision} from './DoublesDivision';
 import {ChevronRight,Crown,Flame,Hexagon,Shield,Timer,Trophy} from 'lucide-react';
 import {Avatar} from './Avatar';
 import {Flag} from './Flag';
@@ -33,7 +34,9 @@ function divisionRecords(world:World,d:Division){
  return {wins:top(wins),finishes:top(finishes),streaks:top(best),reigns};
 }
 
-export function Divisions({world,division,setDivision,onFighter}:{world:World;division:Division;setDivision:(d:Division)=>void;onFighter:(id:string)=>void}){
+export function Divisions({world,division,setDivision:pickDivision,onFighter,onFight}:{world:World;division:Division;setDivision:(d:Division)=>void;onFighter:(id:string)=>void;onFight:(id:string)=>void}){
+ const [doubles,setDoubles]=useState(false);
+ const setDivision=(d:Division)=>{setDoubles(false);pickDivision(d);};
  const roster=world.fighters.filter(f=>f.status==='active'&&f.division===division).sort((a,b)=>a.rank-b.rank);
  const champ=roster.find(f=>f.id===divisionChampionId(world,division));
  const ranked=roster.filter(f=>f!==champ);
@@ -48,8 +51,8 @@ export function Divisions({world,division,setDivision,onFighter}:{world:World;di
  const desc=brand&&isTopDivision(division)?`${brand}'s top flight. Fourteen fighters, no weight classes; the ${brand} World Title lives here and is defended four times a year. Its champion meets the ${otherBrand(brand)} champion in the Pinnacle unifier.`:brand?`${brand}'s Division II: fourteen fighters fighting to move up into the ${brand} S Division. They share event nights with the other brand but only fight their own.`:division.endsWith('D1')?'The continental top flight. Its champion holds the continental belt and is promoted to the world tier at season end.':'The continental entry level, where new prospects start.';
  return <>
   <PageHead tag="THE HIERARCHY" title="Division" accent="Standings." description="Champion first, then the four contenders, then the rest of the ladder. Rankings move after every bout."/>
-  <div className="division-layout"><div className="division-selector">{BRANDS.map(b=><div key={b} className="brand-section" style={{'--brand':BRAND_INFO[b].color} as React.CSSProperties}><div className="eyebrow brand-eyebrow"><span className="brand-identity"><BrandLogo brand={b} size={38}/><span>{b}<small>{BRAND_INFO[b].tagline}</small></span></span></div>{[TOP_DIVISION[b],SECOND_DIVISION[b]].map(d=><button key={d} className={division===d?'active':''} onClick={()=>setDivision(d)}><Shield size={16}/><span>{isTopDivision(d)?'S Division':'Division II'}</span><ChevronRight size={14}/></button>)}</div>)}<div className="eyebrow division-divider">CONTINENTAL</div>{REGIONS.map((region,i)=><div key={region} className="region-section"><div className="region-heading"><span className="region-index">0{i+1}</span> {region.toUpperCase()}</div>{DIVISIONS.filter(d=>d.startsWith(region==='Europe & Middle East'?'EUROPE':region.toUpperCase())&&!isWorldTier(d)).map(d=><button key={d} className={division===d?'active':''} onClick={()=>setDivision(d)}><Hexagon size={14}/><span>{d.endsWith('D1')?'Division I':'Division II'}</span><ChevronRight size={14}/></button>)}</div>)}</div>
-  <div className="division-main dv-main">
+  <div className="division-layout"><div className="division-selector">{BRANDS.map(b=><div key={b} className="brand-section" style={{'--brand':BRAND_INFO[b].color} as React.CSSProperties}><div className="eyebrow brand-eyebrow"><span className="brand-identity"><BrandLogo brand={b} size={38}/><span>{b}<small>{BRAND_INFO[b].tagline}</small></span></span></div>{[TOP_DIVISION[b],SECOND_DIVISION[b]].map(d=><button key={d} className={division===d&&!doubles?'active':''} onClick={()=>setDivision(d)}><Shield size={16}/><span>{isTopDivision(d)?'S Division':'Division II'}</span><ChevronRight size={14}/></button>)}</div>)}<div className="eyebrow division-divider">NATIONAL</div><div className="region-section dv-national"><button className={doubles?'active':''} onClick={()=>setDoubles(true)}><Crown size={15}/><span>Doubles Crown</span><ChevronRight size={14}/></button></div><div className="eyebrow division-divider">CONTINENTAL</div>{REGIONS.map((region,i)=><div key={region} className="region-section"><div className="region-heading"><span className="region-index">0{i+1}</span> {region.toUpperCase()}</div>{DIVISIONS.filter(d=>d.startsWith(region==='Europe & Middle East'?'EUROPE':region.toUpperCase())&&!isWorldTier(d)).map(d=><button key={d} className={division===d&&!doubles?'active':''} onClick={()=>setDivision(d)}><Hexagon size={14}/><span>{d.endsWith('D1')?'Division I':'Division II'}</span><ChevronRight size={14}/></button>)}</div>)}</div>
+  <div className="division-main dv-main">{doubles?<DoublesDivision world={world} onFighter={onFighter} onFight={onFight}/>:<>
    <div className="panel dv-intro"><div><div className="eyebrow">{world.year} · {roster.length} FIGHTERS</div><h2>{brand?<span className="division-intro-brand"><BrandLogo brand={brand} size={70}/>{DIVISION_NAMES[division]}</span>:DIVISION_NAMES[division]}</h2><p>{desc}</p></div><div className="dv-avg"><b>{Math.round(roster.reduce((s,x)=>s+overallOf(x,world.year),0)/Math.max(1,roster.length))}</b><small>AVG OVR</small></div></div>
    {belt&&<div className="tr-subtabs dv-tabs" role="tablist" aria-label="Division view">{(['Standings','Title lineage'] as const).map(t=><button key={t} role="tab" aria-selected={view===t} className={view===t?'active':''} onClick={()=>setTab(t)}>{t==='Title lineage'?<Crown size={14}/>:<Shield size={14}/>}{t}{t==='Title lineage'&&<small>{beltState(world,belt).reigns.length}</small>}</button>)}</div>}
    {view==='Title lineage'&&belt&&<TitleLineage world={world} belt={belt} onFighter={onFighter}/>}
@@ -65,7 +68,7 @@ export function Divisions({world,division,setDivision,onFighter}:{world:World;di
     <RecordList title="Best win streaks" icon={<Flame size={15}/>} rows={rec.streaks.map(([id,n])=>({f:f(id),value:`${n} in a row`}))} onFighter={onFighter}/>
    </section>
    </>}
-  </div></div>
+  </>}</div></div>
  </>;
 }
 function RecordList({title,icon,rows,onFighter,empty='No bouts yet.'}:{title:string;icon:React.ReactNode;rows:{f?:Fighter;value:string;sub?:string}[];onFighter:(id:string)=>void;empty?:string}){

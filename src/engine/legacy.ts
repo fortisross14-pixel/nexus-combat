@@ -165,3 +165,23 @@ export function periodLeaderboards(w:World,from:number,to:number):FighterLegacy[
   return x;
  });
 }
+
+/** All-time legacy points. The Pinnacle unifier is the biggest night in the sport, then the
+    Olympiad, the Surge and the Crucible, then world title reigns, defenses and days as champion;
+    the Doubles Crown, continental belts and every win (weighted by tier) add up underneath. */
+export const LEGACY_POINTS={pinnacle:150,olympiad:110,surge:90,crucible:80,worldReign:70,worldDefense:15,worldDay:.1,doubles:25,beltReign:20,beltDefense:5,winS:3,winII:2,winContinental:1,finish:1} as const;
+export interface Great {legacy:FighterLegacy;points:number;winsS:number;winsII:number;winsContinental:number;finishes:number;from:number;to:number}
+export function allTimeGreats(w:World,view:LegacyView,limit=20):Great[]{
+ const tier=new Map<string,{s:number;ii:number;c:number;fin:number;from:number;to:number}>();
+ forEachLedger(w,e=>{
+  for(const id of e.tag?[...e.tag.teamA,...e.tag.teamB]:[e.a,e.b]){const t=tier.get(id)??{s:0,ii:0,c:0,fin:0,from:e.y,to:e.y};t.from=Math.min(t.from,e.y);t.to=Math.max(t.to,e.y);tier.set(id,t);}
+  if(!e.w||e.tag)return;const t=tier.get(e.w)!;
+  if(isTopDivision(e.d))t.s++;else if(isSecondDivision(e.d))t.ii++;else t.c++;
+  if(isFinish(e.m))t.fin++;
+ });
+ const P=LEGACY_POINTS;
+ return view.fighters.map(x=>{const t=tier.get(x.fighter.id)??{s:0,ii:0,c:0,fin:0,from:x.fighter.joinedYear,to:x.fighter.retiredYear??w.year};
+  const points=Math.round(x.pinnacles*P.pinnacle+x.golds*P.olympiad+x.surges*P.surge+x.crucibles*P.crucible+x.reigns*P.worldReign+x.defenses*P.worldDefense+x.titleDays*P.worldDay+x.doubles*P.doubles+x.beltReigns*P.beltReign+x.beltDefenses*P.beltDefense+t.s*P.winS+t.ii*P.winII+t.c*P.winContinental+t.fin*P.finish);
+  return {legacy:x,points,winsS:t.s,winsII:t.ii,winsContinental:t.c,finishes:t.fin,from:t.from,to:x.fighter.status==='active'?w.year:t.to};})
+  .sort((a,b)=>b.points-a.points||b.legacy.wins-a.legacy.wins).slice(0,limit);
+}

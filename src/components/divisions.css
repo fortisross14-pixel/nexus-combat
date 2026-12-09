@@ -87,3 +87,8 @@
 .tl-current td{background:#ecd49a0d}
 @media(max-width:900px){.tl-head{grid-template-columns:1fr}.tl-holder b{font-size:24px}}
 @media(max-width:640px){.tl-table th:nth-child(3),.tl-table td:nth-child(3){display:none}}
+.tl-nation{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.tl-team{display:flex;flex-wrap:wrap;gap:4px 12px}
+.tl-team button{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--n9);font-size:13px;cursor:pointer}
+.tl-team button:hover span,.tl-team button:focus-visible span{color:var(--amber);text-decoration:underline}
+.division-selector .dv-national{margin-bottom:4px}
