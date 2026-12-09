@@ -12,3 +12,7 @@
 .ia-close{position:absolute;right:8px;top:8px}
 .uh-head .ia-btn{margin-left:auto}
 @media(max-width:640px){.ia-banner{flex-wrap:wrap}.ia-banner .ia-btn{width:100%;justify-content:center}}
+.nx-rail-install{padding:0 12px 12px;margin-top:auto}
+.nx-rail-install:empty{display:none}
+.nx-rail-install+.nx-rail-meta{margin-top:0}
+.ia-btn.ia-rail{width:100%}

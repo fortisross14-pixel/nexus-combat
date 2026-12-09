@@ -23,6 +23,7 @@ import './components/surge-broadcast.css';
 import {eventNameAt,kindAt} from './engine/tournaments';
 import {LiveFight} from './components/LiveArena';
 import {EventNight} from './components/EventNight';
+import {InstallButton} from './components/InstallApp';
 import {UniverseHub} from './components/UniverseHub';
 import './components/complete-pass.css';
 import './components/calendar.css';
@@ -166,7 +167,7 @@ export function App(){
     <aside className={`nx-rail ${menuOpen?'is-open':''}`} aria-label="Game navigation">
       <div className="nx-rail-brand"><BrandLogo brand="NEXUS" size={40}/><span><strong>NEXUS</strong><small>Combat Chronicle</small></span><button className="nx-icon nx-rail-close" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}><X size={20}/></button></div>
       <nav className="nx-nav" aria-label="Primary navigation">{navGroups.map(group=><div className="nx-nav-group" key={group.heading}><span className="nx-nav-label">{group.heading}</span>{group.items.map(item=><button key={item.name} aria-current={page===item.name?'page':undefined} className="nx-nav-item" onClick={()=>navigate(item.name)}>{item.icon}<span>{item.label}</span></button>)}</div>)}</nav>
-      <dl className="nx-rail-meta"><div><dt>Universe seed</dt><dd>{world.seed}</dd></div><div><dt>Active athletes</dt><dd>{active.length}</dd></div><div><dt>Build</dt><dd>v1.7.0 · saved locally</dd></div></dl>
+      <div className="nx-rail-install"><InstallButton variant="rail"/></div><dl className="nx-rail-meta"><div><dt>Universe seed</dt><dd>{world.seed}</dd></div><div><dt>Active athletes</dt><dd>{active.length}</dd></div><div><dt>Build</dt><dd>v1.7.0 · saved locally</dd></div></dl>
     </aside>
     <main className="nx-main">
       <header className="nx-top"><button className="nx-icon nx-menu" onClick={()=>setMenuOpen(!menuOpen)} aria-label="Toggle menu"><Menu size={22}/></button>
