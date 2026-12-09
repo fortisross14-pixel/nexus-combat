@@ -146,7 +146,7 @@ export function simulateCombat(a:Fighter,b:Fighter,year:number,rng:Random,roundL
   for(let ex=0;ex<EXCHANGES&&!winnerId;ex++){
    const acts:FightAction[]=[];
    const start=ex*EX_SECONDS;
-   const act=(by:Combatant,k:string,c:ActionCategory)=>{if(record)acts.push({t:0,by:by.idx,k,c});};
+   const act=(by:Combatant,k:string,c:ActionCategory,p?:number)=>{if(record)acts.push(p===undefined?{t:0,by:by.idx,k,c}:{t:0,by:by.idx,k,c,p:Math.round(p*1000)/1000});};
    const note=(text:string)=>{if(notes.length<4)notes.push(text);};
    const finish=(w:Combatant,m:FightMethod,k:string)=>{
     winnerId=w.f.id;method=m;finishRound=r;
@@ -220,9 +220,9 @@ export function simulateCombat(a:Fighter,b:Fighter,year:number,rng:Random,roundL
       base, positionalShift+def.damage*.004+(def.energy<28?.16:0));
     if(rng.next()<p){
      if(bottomAttack)note(`${att.f.name} catches ${def.f.name} in a rare submission counter from guard.`);
-     finish(att,'SUB','tap');return true;
+     act(att,`${name}-att`,'sub',p);finish(att,'SUB','tap');return true;
     }
-    act(att,`${name}-att`,'sub');act(def,`${name}-esc`,'sub');
+    act(att,`${name}-att`,'sub',p);act(def,`${name}-esc`,'sub');
     if(rng.next()<.35)note(`${att.f.name} threatens a ${name.replace(/-/g,' ')}, but ${def.f.name} escapes.`);
     return false;
    };

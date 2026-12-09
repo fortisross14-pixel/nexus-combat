@@ -16,7 +16,7 @@ import './pass2.css';
 import './live-board.css';
 import {BoardNum,Lamp,Meter} from './board';
 import {brandStyle} from './Bout';
-import {BodyMap,CanvasStains,FinishCinematic,HitBurst,MomentCallout,MomentumBar,useShake,Wounds,type FinishKind,type MomentKind} from './FightFx';
+import {BodyMap,CanvasStains,FinishCinematic,HitBurst,MomentCallout,SubmissionLock,MomentumBar,useShake,Wounds,type FinishKind,type MomentKind} from './FightFx';
 import {damageMaps,flattenBeats,HEAVY,hashText,isHit,loserSide,momentumAt,stainsAt,winnerSide} from './fightFx';
 
 /** Lineage of every belt: the World Crown (with interim titles) and the four continental belts. */
@@ -126,6 +126,19 @@ export function LiveFight({fight,world,onComplete}:{fight:Fight;world:World;onCo
   if(el&&typeof el.animate==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{transform:'none'},{transform:'translate(-10px,4px)'},{transform:'translate(9px,-3px)'},{transform:'translate(-6px,2px)'},{transform:'translate(3px,0)'},{transform:'none'}],{duration:480,easing:'ease-out'});
   const t=window.setTimeout(()=>setMoment(m=>m?.key===impactKey?null:m),1700);return()=>window.clearTimeout(t);
  },[impactKey]);
+ // Submission attempts: name the hold, play the struggle, hold the clock while it settles.
+ const subAtt=shownActs.filter(x=>x.c==='sub'&&x.k.endsWith('-att')).at(-1);
+ const subKey=subAtt?`${round}-${subAtt.t}-${subAtt.k}-${subAtt.by}`:null;
+ const [lock,setLock]=useState<{key:string;move:string;by:0|1;closeness:number;tapped:boolean}|null>(null);
+ useEffect(()=>{
+  if(!subAtt||!subKey||!playing||!recent(subAtt))return;
+  const next=allActs[allActs.indexOf(subAtt)+1];const tapped=next?.k==='tap';
+  setLock({key:subKey,move:subAtt.k,by:subAtt.by,closeness:subAtt.p??(tapped?1:.4),tapped});
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  holdUntil.current=Date.now()+(reduce?900:tapped?2300:1900);
+  const t=window.setTimeout(()=>setLock(m=>m?.key===subKey?null:m),tapped?2300:2100);return()=>window.clearTimeout(t);
+ },[subKey]);
+ const locked=(side:0|1)=>!!lock&&lock.by!==side;
  const wobbling=(victim:0|1)=>!finished&&shownActs.some(x=>x.c==='impact'&&x.by!==victim&&local-x.t<=24);
  // The finishing moment plays once, when the result is reached.
  const [cinema,setCinema]=useState(false);
@@ -153,7 +166,7 @@ export function LiveFight({fight,world,onComplete}:{fight:Fight;world:World;onCo
  const hurtTier=(d:number)=>d>=55?3:d>=30?2:d>=10?1:0;
  const corner=(p:typeof a,side:'a'|'b',flagOf:typeof a,rank:number,energy:number,damage:number,ref:React.RefObject<HTMLSpanElement>)=>{
   const isLoser=finished&&lost===side,isWinner=finished&&won===side;
-  return <div className={`lv-corner lv-${side} ${isLoser?'is-loser':''} ${isWinner?'is-winner':''} ${stopped?'is-stopped':''}`} style={brandStyle(p)}>
+  return <div className={`lv-corner lv-${side} ${isLoser?'is-loser':''} ${isWinner?'is-winner':''} ${stopped?'is-stopped':''} ${locked(side==='a'?0:1)&&!finished?'fx-locked':''}`} style={brandStyle(p)}>
   <span className="lv-portrait" ref={ref}><Avatar fighter={p} size={150}/><Wounds damage={damage} seed={hashText(p.id)} finished={isLoser&&stopped}/>{isLoser&&stopped&&<span className="lv-stamp">{stampText}</span>}</span>
   <div className="lv-id"><h2>{p.name}</h2><span className="lv-rank">{rankText(rank)} · {p.style}</span><span className="lv-nation"><Flag code={flagOf.flag}/>{flagOf.country}</span></div>
   <div className="lv-meters">
@@ -184,9 +197,9 @@ export function LiveFight({fight,world,onComplete}:{fight:Fight;world:World;onCo
    <div className={`arena-surface phase-${phase} ${playing?'in-motion':'paused'} ${finished&&stopped?'finish-flash':''} ${surfaceFx}`}>
     <CanvasStains stains={stains}/>
     <span className="lv-position">{finished?'Fight complete':`${currentPosition.toLowerCase()} exchange`}</span>
-    <div className="arena-athlete arena-attacker" ref={athA}><Avatar fighter={playA} size={96}/><Wounds damage={damageA} seed={hashText(playA.id)} finished={finished&&stopped&&lost==='a'}/></div>
+    <div className={`arena-athlete arena-attacker ${locked(0)?'fx-locked':''}`} ref={athA}><Avatar fighter={playA} size={96}/><Wounds damage={damageA} seed={hashText(playA.id)} finished={finished&&stopped&&lost==='a'}/></div>
     <div className="arena-hit"><Zap size={22}/></div>
-    <div className="arena-athlete arena-defender" ref={athB}><Avatar fighter={playB} size={96}/><Wounds damage={damageB} seed={hashText(playB.id)} finished={finished&&stopped&&lost==='b'}/></div>
+    <div className={`arena-athlete arena-defender ${locked(1)?'fx-locked':''}`} ref={athB}><Avatar fighter={playB} size={96}/><Wounds damage={damageB} seed={hashText(playB.id)} finished={finished&&stopped&&lost==='b'}/></div>
    </div>
    <div className="arena-bubbles" aria-hidden="true">{bubbles.map((act,i)=>{const h=hash(`${round}-${act.t}-${act.k}-${i}`);const left=act.c==='finish'?50:act.by===0?14+h%26:60+h%26;return <span key={`${round}-${act.t}-${act.k}-${act.by}`} className={`action-bubble cat-${act.c} side-${act.by===0?'a':'b'} ${HEAVY.has(act.k)?'is-heavy':''}`} style={{left:`${left}%`,marginBottom:act.c==='finish'?0:(h%3)*16}}>{actionLabel(act.k)}</span>;})}
     {bursts.map(x=><HitBurst key={`${round}-${x.t}-${x.k}-${x.by}`} x={x.by===0?'calc(50% + 56px)':'calc(50% - 56px)'} heavy={HEAVY.has(x.k)} impact={x.c!=='strike'} seed={hashText(`${x.t}${x.k}`)}/>)}
@@ -194,6 +207,7 @@ export function LiveFight({fight,world,onComplete}:{fight:Fight;world:World;onCo
    <BodyMap map={mapB} name={nameB} side="b"/>
    <div className="lv-sig"><span><BoardNum value={strikesA} size="m"/><small>Sig. strikes landed</small></span><span><BoardNum value={strikesB} size="m"/><small>Sig. strikes landed</small></span></div>
    <p className="sr-only" aria-live="assertive">{finished?`${winnerName?`${winnerName} wins`:'Draw'} · ${fight.method}`:moment?`${moment.by===0?nameA:nameB} ${moment.kind==='knockdown'?'drops':'rocks'} ${moment.by===0?nameB:nameA}`:''}</p>
+   {lock&&!(finished&&!lock.tapped)&&<SubmissionLock key={lock.key} move={lock.move} attacker={lock.by===0?nameA:nameB} defender={lock.by===0?nameB:nameA} closeness={lock.closeness} tapped={lock.tapped} side={lock.by}/>}
    {moment&&!finished&&<MomentCallout key={moment.key} kind={moment.kind} by={moment.by===0?nameA:nameB} victim={moment.by===0?nameB:nameA}/>}
   </div>
   {finished&&cinema&&<FinishCinematic kind={finishKind} winner={winnerName} loser={loserName} detail={stopped?`Round ${fight.finishRound} · ${fight.finishTime}`:`After ${fight.rounds.length} rounds · ${fight.method}`} newChampion={fight.titleChange?winnerName:null} onDone={endCinema}/>}

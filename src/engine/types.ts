@@ -43,7 +43,7 @@ export type FightPosition = 'Stand-up'|'Clinch'|'Ground';
 /** Action categories drive the live broadcast's colour coding. */
 export type ActionCategory = 'strike'|'grapple'|'sub'|'impact'|'finish';
 /** One visible moment inside an exchange. `k` is an action key; text is rendered by the UI. */
-export interface FightAction {t:number;by:0|1;k:string;c:ActionCategory;}
+export interface FightAction {t:number;by:0|1;k:string;c:ActionCategory;/** Submission attempts: the chance it had of finishing (display only). */p?:number;}
 /** One ~25-second exchange. `sa`/`sb` are cumulative round StatLines for A and B at the end of the exchange. */
 export interface ExchangeBeat {elapsed:number;position:FightPosition;top?:0|1;activeA?:string;activeB?:string;acts:FightAction[];sa:StatLine;sb:StatLine;staminaA:number;staminaB:number;damageA:number;damageB:number;}
 export interface RoundReport {number:number;scoreA:number;scoreB:number;cards?:[number,number][];a?:StatLine;b?:StatLine;staminaA:number;staminaB:number;notes:string[];timeline?:ExchangeBeat[];

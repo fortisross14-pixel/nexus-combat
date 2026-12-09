@@ -150,3 +150,35 @@
  @keyframes fx-moment-still{0%{opacity:1}100%{opacity:0}}
  .fx-finish-copy span,.fx-finish-copy small,.fx-finish-copy em{animation:none!important}
 }
+
+/* ── Submission attempts ─────────────────────────────────────────────── */
+.fx-sub{position:absolute;left:50%;top:50%;z-index:12;width:min(640px,94%);transform:translate(-50%,-50%);display:grid;justify-items:center;gap:6px;padding:16px 22px 14px;pointer-events:none;text-align:center;
+ background:linear-gradient(180deg,#1f0f30f7,#0c0614f7);border:1px solid #b05cff99;box-shadow:0 0 0 1px #000,0 24px 60px #000d,0 0 46px #b05cff4d;animation:fx-sub-in 2.1s ease-out both}
+.fx-sub.is-tap{background:linear-gradient(180deg,#36080ff7,#12040af7);border-color:#ff3b2fb3;box-shadow:0 0 0 1px #000,0 24px 60px #000d,0 0 56px #ff3b2f66;animation-duration:2.3s}
+.fx-sub-eyebrow{font:800 12px var(--font-ui);letter-spacing:.18em;text-transform:uppercase;color:#d9b8ff}
+.fx-sub-name{font:900 clamp(32px,4.4vw,58px)/.9 var(--font-display);text-transform:uppercase;color:#fff;letter-spacing:.02em;text-shadow:0 0 26px #b05cff,3px 3px 0 #2a0b3d;animation:fx-slam .38s cubic-bezier(.2,1.8,.5,1) both}
+.fx-sub.is-tap .fx-sub-name{text-shadow:0 0 26px #ff2a1f,3px 3px 0 var(--blood-dark,#3a0006)}
+.fx-sub-who{font:700 14px var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:#eadcff}
+.fx-sub-meter{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:8px;width:100%}
+.fx-sub-end{font:900 13px var(--font-ui);letter-spacing:.14em;text-transform:uppercase}
+.fx-sub-end.is-esc{color:#7dffb0}
+.fx-sub-end.is-tap{color:#ff6a5f}
+.fx-sub-track{position:relative;height:16px;background:linear-gradient(90deg,#123b25,#2b1838 50%,#4a0b10);border:1px solid #ffffff33;overflow:hidden}
+.fx-sub-fill{position:absolute;inset:0 auto 0 0;width:8%;background:linear-gradient(90deg,#ffb12e,#ff3b2f);box-shadow:0 0 16px #ff3b2f;animation:fx-sub-escape 2.1s cubic-bezier(.3,.7,.3,1) both}
+.fx-sub.is-tap .fx-sub-fill{animation:fx-sub-tap 2.3s cubic-bezier(.3,.7,.3,1) both}
+.fx-sub-grip{position:absolute;top:-3px;bottom:-3px;width:4px;left:calc(var(--c)*100% - 2px);background:#fff;box-shadow:0 0 8px #fff;opacity:.55}
+.fx-sub-call{font:900 22px var(--font-display);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#7dffb0;opacity:0;animation:fx-sub-call 2.1s ease-out both}
+.fx-sub.is-tap .fx-sub-call{color:#ff6a5f;font-size:34px;animation-duration:2.3s}
+@keyframes fx-sub-in{0%{opacity:0;transform:translate(-50%,-46%) scale(.94)}8%{opacity:1;transform:translate(-50%,-50%)}86%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}
+/* Struggle up to how close it came, shudder there, then snap back to escape. */
+@keyframes fx-sub-escape{0%{width:8%}38%{width:calc(var(--c)*100%)}44%{width:calc(var(--c)*100% - 4%)}50%{width:calc(var(--c)*100%)}56%{width:calc(var(--c)*100% - 3%)}62%{width:calc(var(--c)*100%)}74%{width:4%}100%{width:4%}}
+@keyframes fx-sub-tap{0%{width:8%}38%{width:calc(var(--c)*100% - 14%)}46%{width:calc(var(--c)*100% - 18%)}54%{width:calc(var(--c)*100% - 8%)}66%{width:100%}100%{width:100%}}
+@keyframes fx-sub-call{0%,66%{opacity:0;transform:scale(1.6)}74%{opacity:1;transform:scale(1)}92%{opacity:1}100%{opacity:0}}
+/* The trapped fighter: a squeezing pulse on the portrait. */
+.fx-locked .lv-portrait,.arena-athlete.fx-locked{animation:fx-squeeze .5s ease-in-out infinite alternate;box-shadow:0 0 0 3px #b05cff,0 0 26px #b05cffaa}
+@keyframes fx-squeeze{from{transform:scale(1);filter:saturate(1)}to{transform:scale(.95,.97);filter:saturate(.6) brightness(.9)}}
+@media(prefers-reduced-motion:reduce){
+ .fx-sub,.fx-sub-name,.fx-sub-call{animation:none}.fx-sub-call{opacity:1}
+ .fx-sub-fill{animation:none;width:calc(var(--c)*100%)}
+ .fx-locked .lv-portrait,.arena-athlete.fx-locked{animation:none}
+}

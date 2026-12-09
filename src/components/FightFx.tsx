@@ -1,4 +1,4 @@
-import {useEffect,useRef,type RefObject} from 'react';
+import {useEffect,useRef,type CSSProperties,type RefObject} from 'react';
 import {BODY_REGIONS,HURT_WORDS,REGION_WORDS,splatPath,type BodyRegion,type DamageMap,type Momentum,type Stain} from './fightFx';
 import './fight-fx.css';
 
@@ -89,7 +89,7 @@ export function HitBurst({x,heavy,seed,impact}:{x:string;heavy:boolean;seed:numb
  const n=impact?14:heavy?9:5;
  return <span className={`fx-burst ${heavy?'is-heavy':''} ${impact?'is-impact':''}`} style={{left:x}} aria-hidden="true">
   <i className="fx-flash"/>
-  {Array.from({length:n},(_,i)=>{const ang=(i/n)*360+(seed%37);const dist=(impact?70:heavy?48:30)+((seed>>i)%5)*6;return <i key={i} className="fx-drop" style={{'--a':`${ang}deg`,'--d':`${dist}px`,'--s':`${(impact?7:heavy?5:4)-(i%3)}px`} as React.CSSProperties}/>;})}
+  {Array.from({length:n},(_,i)=>{const ang=(i/n)*360+(seed%37);const dist=(impact?70:heavy?48:30)+((seed>>i)%5)*6;return <i key={i} className="fx-drop" style={{'--a':`${ang}deg`,'--d':`${dist}px`,'--s':`${(impact?7:heavy?5:4)-(i%3)}px`} as CSSProperties}/>;})}
  </span>;
 }
 
@@ -117,6 +117,23 @@ export function MomentCallout({kind,by,victim}:{kind:MomentKind;by:string;victim
  return <div className={`fx-moment fx-moment-${kind}`} role="status">
   <strong>{kind==='knockdown'?'Down!':'Rocked!'}</strong>
   <span>{kind==='knockdown'?`${by} drops ${victim}`:`${victim} is badly hurt`}</span>
+ </div>;
+}
+
+const SUB_FULL:Record<string,[string,string]>={rnc:['Rear-naked choke','neck'],'body-triangle-choke':['Body-triangle choke','neck'],'arm-triangle':['Arm-triangle choke','neck'],triangle:['Triangle choke','neck'],guillotine:['Guillotine','neck'],
+ armbar:['Armbar','elbow'],kimura:['Kimura','shoulder'],americana:['Americana','shoulder'],omoplata:['Omoplata','shoulder'],'heel-hook':['Heel hook','knee']};
+export const subFullName=(k:string)=>SUB_FULL[k.replace(/-(att|esc)$/,'')]??[k.replace(/-(att|esc)$/,'').replace(/-/g,' '),'joint'];
+/** A submission attempt: the hold's name, then a tug-of-war between ESCAPE and TAP that settles one way. */
+export function SubmissionLock({move,attacker,defender,closeness,tapped,side}:{move:string;attacker:string;defender:string;closeness:number;tapped:boolean;side:0|1}){
+ const [name,target]=subFullName(move);const choke=target==='neck';
+ const c=Math.max(.12,Math.min(tapped?1:.94,closeness));
+ const call=tapped?'Tap!':c>.6?'So close!':c>.35?'Escapes!':'Easy escape';
+ return <div className={`fx-sub ${tapped?'is-tap':'is-escape'} fx-sub-${side===0?'a':'b'}`} style={{'--c':c} as CSSProperties} role="status">
+  <span className="fx-sub-eyebrow">{choke?'Choke':'Joint lock'} · submission attempt</span>
+  <strong className="fx-sub-name">{name}</strong>
+  <span className="fx-sub-who">{attacker} attacks {defender}’s {target}</span>
+  <div className="fx-sub-meter" aria-hidden="true"><span className="fx-sub-end is-esc">Escape</span><span className="fx-sub-track"><i className="fx-sub-fill"/><b className="fx-sub-grip"/></span><span className="fx-sub-end is-tap">Tap</span></div>
+  <em className="fx-sub-call">{call}</em>
  </div>;
 }
 
