@@ -175,7 +175,7 @@ export function App(){
         <div className="nx-year"><span className="nx-year-label">Year</span><BoardNum value={world.year}/></div>
         <div className="nx-tools"><button className="nx-icon" onClick={()=>exportWorld(world)} title="Export world save" aria-label="Export world save"><Download size={18}/></button><button className="nx-icon" onClick={()=>importRef.current?.click()} title="Import world save" aria-label="Import world save"><Upload size={18}/></button><button className="nx-icon" onClick={()=>setUniverseOpen(true)} title="Saved universes" aria-label="Saved universes"><LayoutGrid size={18}/></button><button className="nx-icon" onClick={()=>setResetOpen(true)} title="New universe" aria-label="New universe"><RefreshCcw size={18}/></button></div></header>
       <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={e=>{void importFile(e.target.files?.[0]);e.target.value='';}}/>
-      <div className="nx-content"><Suspense fallback={<PageLoading/>}>
+      <div className="nx-content" key={page}><Suspense fallback={<PageLoading/>}>
         {page==='Dashboard'&&<>
           <Overview world={world} onFighter={openProfile} onFight={setSelectedFightId} onEvent={prepareEvent} onNav={p=>{if(p==='Divisions')setDivision('NOVA S');navigate(p);}}/>
           <FollowedPanel world={world} onFighter={openProfile}/>
