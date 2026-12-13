@@ -1,0 +1,36 @@
+/* Fighter voices: press conferences, post-fight interviews, the live analyst line. */
+.press{display:grid;gap:10px;margin-top:14px;padding-top:12px;border-top:var(--seam)}
+.press-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:700 11px var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--n7)}
+.press-head svg{color:var(--amber,var(--n8))}
+.press-rival{font-style:normal;padding:3px 8px;border:1px solid var(--n5);color:var(--n9);letter-spacing:.08em}
+.press-rival.heat-2{border-color:var(--amber,#e0a84a);color:var(--amber,#e0a84a)}
+.press-rival.heat-3{border-color:#ff6d7b;color:#ff8d98;background:rgba(255,109,123,.08)}
+.press-story{margin:0;font-size:14px;line-height:1.45;color:var(--n8);text-align:center}
+.press-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.press-q{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"face quote" "face cite";column-gap:10px;row-gap:4px;margin:0;padding:10px 12px;background:var(--n1);border-left:3px solid var(--brand,var(--n6))}
+.press-b{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"quote face" "cite face";border-left:0;border-right:3px solid var(--brand,var(--n6));text-align:right}
+.press-face{grid-area:face;align-self:start}
+.press-q blockquote{grid-area:quote;margin:0;font-size:15px;line-height:1.4;font-style:italic;color:var(--n10)}
+.press-q blockquote svg{display:inline;vertical-align:-1px;margin-right:6px;color:var(--brand,var(--n7));opacity:.8}
+.press-b blockquote svg{display:none}
+.press-q figcaption{grid-area:cite;display:flex;gap:8px;align-items:baseline;font:700 12px var(--font-ui);letter-spacing:.04em;color:var(--n8)}
+.press-b figcaption{justify-content:flex-end}
+.press-q figcaption small{font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--n7)}
+.press-q.is-win figcaption small{color:var(--win,#5fd38d)}
+.press-q.is-loss{opacity:.88}
+.press-post{margin:0;padding:14px 18px;border-bottom:var(--seam);border-top:0;background:var(--n0)}
+
+/* Live broadcast: the analyst under the play-by-play. */
+.lv-color{display:flex;align-items:flex-start;gap:10px;margin:0;padding:10px 18px 12px;border-bottom:var(--seam);font-size:14px;line-height:1.45;color:var(--n8);font-style:italic;animation:press-in .35s ease-out}
+.lv-color svg{flex:none;margin-top:2px;color:var(--amber,var(--n7))}
+.lv-color b{font:700 11px var(--font-ui);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--n7);margin-right:10px}
+@keyframes press-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.lv-color{animation:none}}
+
+@media (max-width:720px){
+ .press-pair{grid-template-columns:1fr}
+ .press-b{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"face quote" "face cite";border-right:0;border-left:3px solid var(--brand,var(--n6));text-align:left}
+ .press-b figcaption{justify-content:flex-start}
+ .press-b blockquote svg{display:inline}
+}
+.fight-report-press{padding:0 22px}.fight-report-press .press{margin-top:10px;padding-bottom:12px}

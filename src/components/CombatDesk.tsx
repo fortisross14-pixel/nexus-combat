@@ -16,6 +16,8 @@ import {BELT_SHORT} from '../engine/belts';
 import {boutBanner} from './LiveArena';
 import {EventLogo,identityFor} from './EventIdentity';
 import './pass2.css';
+import {fightStakes,isMarquee,postFightPress,rivalryOf} from '../engine/voice';
+import {PostFightPress} from './Press';
 const methodColor=(m:Fight['method'])=>m==='KO'||m==='TKO'?'ko':m==='SUB'?'sub':m==='DRAW'?'draw':'decision';
 const formatted=(n:number)=>n>0?`+${n}`:String(n);
 const clock=(sec:number)=>`${Math.floor(sec/60)}:${String(Math.round(sec%60)).padStart(2,'0')}`;
@@ -70,6 +72,7 @@ export function FightReport({fight,world,onClose,onFighter}:{fight:Fight;world:W
     <div className="combat-center-mark"><div className="versus">VS</div><div className={`finish-badge ${methodColor(fight.method)}`}>{fight.method==='DRAW'?'DRAW':fight.method}</div><strong>{fight.method==='DRAW'?'NO WINNER':(aWon?a:b).name.split(' ').at(-1)?.toUpperCase()}</strong><small>{decision?'JUDGES’ DECISION':`ROUND ${fight.finishRound}${fight.finishTime?` · ${fight.finishTime}`:''}`}</small></div>
     <button className={`fight-athlete ${bWon?'victor':''}`} onClick={()=>{onClose();onFighter(b.id);}}><Avatar fighter={b} size={115}/><strong>{b.name}</strong><small><Flag code={b.flag}/> {b.style} · {b.mentality}</small>{!fight.archived&&<span>{rankText(fight.rankBeforeB)} · {fight.overallBeforeB} OVR</span>}</button>
   </div>{fight.titleChange&&<div className="underdog-ribbon"><Trophy size={15}/> NEW {fight.belt?BELT_SHORT[fight.belt].toUpperCase():'WORLD CROWN'} CHAMPION</div>}{fight.underdogVictory&&<div className="underdog-ribbon"><Flame size={15}/> UPSET · UNDERDOG VICTORY</div>}</div>
+  {(isMarquee(fightStakes(fight),rivalryOf(world,a,b,fight.id))||fight.underdogVictory)&&<div className="fight-report-press"><PostFightPress world={world} press={postFightPress(world,fight)}/></div>}
   {fight.archived?<div className="fight-report-body"><div className="round-report"><div className="round-report-detail"><p>{fight.headline}.</p><small>This bout is kept in the permanent ledger. Round-by-round detail is archived at the end of each season except for title fights, tournament finals and award-winning bouts.</small></div></div></div>:<>
   <div className="fight-report-metrics"><div><small>RANK BEFORE → AFTER</small><strong>{fight.rankBeforeA} → {fight.rankAfterA}</strong><b>{fight.rankBeforeB} → {fight.rankAfterB}</b></div><div><small>RANKING POINTS</small><strong className={fight.ratingDeltaA>0?'positive':'negative'}>{formatted(fight.ratingDeltaA)}</strong><b className={fight.ratingDeltaB>0?'positive':'negative'}>{formatted(fight.ratingDeltaB)}</b></div><div><small>SHAPE CHANGE</small><strong className={fight.shapeDeltaA>0?'positive':'negative'}>{formatted(fight.shapeDeltaA)}</strong><b className={fight.shapeDeltaB>0?'positive':'negative'}>{formatted(fight.shapeDeltaB)}</b></div><div><small>CONDITION IMPACT</small><strong className="negative">{formatted(fight.conditionDeltaA)}</strong><b className="negative">{formatted(fight.conditionDeltaB)}</b></div></div>
   <div className="fight-report-tabs">{(['Commentary','Stats','Scorecard'] as const).map(t=><button key={t} className={view===t?'active':''} onClick={()=>setView(t)}>{t}</button>)}</div>

@@ -16,6 +16,8 @@ import {pickKey,pickStats,userOf} from '../engine/user';
 import {EventLogo,identityFor,identityStyle} from './EventIdentity';
 import type {Fight,Fighter,PendingFight,World} from '../engine/types';
 import './event-board.css';
+import {isMarquee,preFightPress} from '../engine/voice';
+import {PreFightPress} from './Press';
 
 const divisionName=(d:string)=>divisionLabel(d);
 /** Brand badge (NOVA / ONYX) for a division. */
@@ -118,6 +120,9 @@ export function EventNight({world,onStart,onPrepare,onTournament,onFighter,onFig
    <div className="ev-card-head"><h2 id="ev-card-title">Tonight’s card</h2><span className="bd-code">World tier · {main.length} bout{main.length===1?'':'s'}</span>
     <div className="ev-bulk" role="group" aria-label="All bouts"><button className="bd-btn" onClick={()=>setWatch(new Set(main.map((_,i)=>i)))}><Eye size={15}/>Simulate all</button><button className="bd-btn" onClick={()=>setWatch(new Set())}><SkipForward size={15}/>Skip all</button></div></div>
    <ol className="ev-bouts">{main.map((p,i)=>{const a=fighter(p.fighterA),b=fighter(p.fighterB);const live=watch.has(i);const tags=boutTags(world,a,b,p);const meta=boutMeta(p,i);
+    // Press conference for title-level bouts, real rivalries, and the main event of a big night.
+    const press=p.tag?null:preFightPress(world,a,b,{kind:p.kind,titleFight:p.titleFight,belt:p.belt,division:p.division,eventName:special||slot.name,supremacy:p.supremacy},chances[i]);
+    const showPress=!!press&&(isMarquee(p,press.rivalry)||(i===0&&(isBigEvent(world.round)||!!special)));
     const mode=<div className="ev-mode" role="radiogroup" aria-label={`${meta.slot}: skip or simulate`}>
      <button role="radio" aria-checked={!live} onClick={()=>toggle(i,false)}><SkipForward size={14}/>Skip</button>
      <button role="radio" aria-checked={live} className="is-sim" onClick={()=>toggle(i,true)}><Eye size={14}/>Simulate</button>
@@ -127,6 +132,7 @@ export function EventNight({world,onStart,onPrepare,onTournament,onFighter,onFig
      {p.tag?<div className="bout"><TagSide world={world} country={p.tag.a} ids={p.tag.teamA} onFighter={onFighter} side="a"/><Staff slot={meta.slot} what={meta.what}>{mode}</Staff><TagSide world={world} country={p.tag.b} ids={p.tag.teamB} onFighter={onFighter} side="b"/></div>:
       <div className="bout"><Corner f={a} world={world} side="a" size={i===0?176:64} onFighter={onFighter}>{pick(a)}</Corner><Staff slot={meta.slot} what={meta.what} rounds={meta.rounds} chance={chances[i]}>{mode}</Staff><Corner f={b} world={world} side="b" size={i===0?176:64} onFighter={onFighter}>{pick(b)}</Corner></div>}
      {(tags.length>0||!p.tag)&&<footer className="ev-bout-foot">{tags.length>0&&<p className="bout-notes">{tags.map(t=><span key={t.text} className={t.hot?'is-hot':''}>{t.text}</span>)}</p>}{!p.tag&&<button className="bd-btn bd-btn-quiet" onClick={()=>onTape(a.id,b.id)}>Tale of the tape<ChevronRight size={14}/></button>}</footer>}
+     {showPress&&press&&<PreFightPress a={a} b={b} press={press}/>}
     </li>;})}</ol>
    {prelims.length>0&&<section className="bd ev-prelims" aria-labelledby="ev-prelims"><ModuleHead id="ev-prelims" as="h3" title="Also on the card" code="Results after the event"/>
     <ol className="ev-under">{prelims.map((p,k)=>{const a=fighter(p.fighterA),b=fighter(p.fighterB);

@@ -3,7 +3,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {useDialog} from './useDialog';
 import {rankText} from './ui';
 import {Flag} from './Flag';
-import {ArrowRight,ChevronRight,Clock3,Crown,FastForward,Pause,Play,SkipForward,Trophy,Volume2,X,Zap} from 'lucide-react';
+import {ArrowRight,ChevronRight,Clock3,Crown,FastForward,Mic,Pause,Play,SkipForward,Trophy,Volume2,X,Zap} from 'lucide-react';
 import {Avatar} from './Avatar';
 import type {BeltId,CrownReign,Fight,World} from '../engine/types';
 import {STAT} from '../engine/combat';
@@ -18,6 +18,9 @@ import {BoardNum,Lamp,Meter} from './board';
 import {brandStyle} from './Bout';
 import {BodyMap,CanvasStains,FinishCinematic,HitBurst,MomentCallout,SubmissionLock,MomentumBar,useShake,Wounds,type FinishKind,type MomentKind} from './FightFx';
 import {damageMaps,flattenBeats,HEAVY,hashText,isHit,loserSide,momentumAt,stainsAt,winnerSide} from './fightFx';
+import {colorLine} from './colorCommentary';
+import {fightStakes,isMarquee,postFightPress,rivalryOf} from '../engine/voice';
+import {PostFightPress} from './Press';
 
 /** Lineage of every belt: the World Crown (with interim titles) and the four continental belts. */
 export function CrownLineage({world,onFighter}:{world:World;onFighter:(id:string)=>void}){
@@ -162,6 +165,13 @@ export function LiveFight({fight,world,onComplete}:{fight:Fight;world:World;onCo
   {label:'Control',a:v(totA,STAT.CTRL),b:v(totB,STAT.CTRL),ta:mmss(v(totA,STAT.CTRL)),tb:mmss(v(totB,STAT.CTRL))}];
  const showStats=totA.length>0||totB.length>0||timeline.length>0;
  const momentum=momentumAt(beats,now,nameA,nameB,damageA,damageB);
+ // The analyst: a second voice reading the state of the fight, never the result.
+ const rivalry=useMemo(()=>fight.tag?null:rivalryOf(world,a,b,fight.id),[fight.id]);// eslint-disable-line react-hooks/exhaustive-deps
+ const lastImpact=shownActs.filter(x=>x.c==='impact').at(-1);
+ const lastSub=shownActs.filter(x=>x.c==='sub'&&x.k.endsWith('-att')).at(-1);
+ const analyst=finished?null:colorLine({fight,a:playA,b:playB,nameA,nameB,round,local,roundLength:lengths[round],scheduled:fight.scheduledRounds||fight.rounds.length,momentum,damageA,damageB,energyA,energyB,scoreA,scoreB,
+  impact:lastImpact?{by:lastImpact.by,k:lastImpact.k,ago:local-lastImpact.t}:undefined,subAttempt:lastSub?{by:lastSub.by,ago:local-lastSub.t}:undefined,rivalry});
+ const interviews=useMemo(()=>finished&&!fight.tag&&(isMarquee(fightStakes(fight),rivalry??undefined)||fight.underdogVictory)?postFightPress(world,fight):null,[finished,fight.id]);// eslint-disable-line react-hooks/exhaustive-deps
  const stampText=fight.method==='SUB'?'Tapped':fight.method==='KO'?'KO':'TKO';
  const hurtTier=(d:number)=>d>=55?3:d>=30?2:d>=10?1:0;
  const corner=(p:typeof a,side:'a'|'b',flagOf:typeof a,rank:number,energy:number,damage:number,ref:React.RefObject<HTMLSpanElement>)=>{
@@ -212,7 +222,9 @@ export function LiveFight({fight,world,onComplete}:{fight:Fight;world:World;onCo
   </div>
   {finished&&cinema&&<FinishCinematic kind={finishKind} winner={winnerName} loser={loserName} detail={stopped?`Round ${fight.finishRound} · ${fight.finishTime}`:`After ${fight.rounds.length} rounds · ${fight.method}`} newChampion={fight.titleChange?winnerName:null} onDone={endCinema}/>}
   {finished&&<div className="lv-result" role="status"><span className="lv-result-label"><Lamp tone="title"/>Winner · {fight.method} · round {fight.finishRound} · {fight.finishTime}</span><strong>{fight.tag?(fight.tag.winner??'Draw'):winner?.name??'Draw'}</strong>{fight.titleChange&&<span className="lv-result-title">New {fight.belt?BELT_SHORT[fight.belt]:'World'} champion</span>}</div>}
-  <p className="lv-call" key={`${round}-${latestAction?.t??Math.floor(local/60)}-${finished}`}><Volume2 size={16}/><span>{shownNote}{finished&&fight.titleChange?` The ${fight.belt?BELT_SHORT[fight.belt]:'World Crown'} has changed hands.`:''}</span></p>
+  <p className="lv-call" key={`${round}-${latestAction?.t??Math.floor(local/60)}-${finished}`}><Volume2 size={16}/><span>{shownNote}{finished&&fight.titleChange?`. The ${fight.belt?BELT_SHORT[fight.belt]:'World Crown'} has changed hands.`:''}</span></p>
+  {analyst&&<p className="lv-color" key={`c-${round}-${analyst}`}><Mic size={15}/><span><b>Analyst</b>{analyst}</span></p>}
+  {interviews&&<PostFightPress world={world} press={interviews} compact/>}
   {showStats&&<table className="lv-stats"><caption className="sr-only">Live fight statistics</caption><thead><tr><th scope="col" className="lv-sa">{nameA}</th><th scope="col">Live fight stats</th><th scope="col" className="lv-sb">{nameB}</th></tr></thead><tbody>
    {stats.map(r=>{const max=Math.max(1,r.a,r.b);return <tr key={r.label}><td className="lv-sa"><span className="lv-bar"><i style={{width:`${r.a/max*100}%`}}/></span><b>{r.ta??r.a}</b></td><th scope="row">{r.label}</th><td className="lv-sb"><b>{r.tb??r.b}</b><span className="lv-bar"><i style={{width:`${r.b/max*100}%`}}/></span></td></tr>;})}
   </tbody></table>}

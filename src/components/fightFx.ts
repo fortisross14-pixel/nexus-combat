@@ -142,11 +142,13 @@ export function momentumAt(beats:FlatBeat[],now:number,nameA:string,nameB:string
  const lead=leader==='a'?nameA:nameB,trail=leader==='a'?nameB:nameA;
  const trailDamage=leader==='a'?damageB:damageA;
  const mag=Math.abs(value);
- if(total<2.5)return {value,label:'Feeling each other out',tone:'even',leader:null};
- if(mag<.18)return {value,label:'Even exchanges',tone:'even',leader:null};
- if(mag<.42)return {value,label:`${lead} edging it`,tone:'edge',leader};
- if(mag<.66)return {value,label:`${lead} taking over`,tone:'control',leader};
- return {value,label:trailDamage>=50?`${lead} is destroying ${trail}`:`${lead}: one-way traffic`,tone:'rout',leader};
+ // The wording rotates once a simulated minute so a long stretch doesn't read the same.
+ const say=(tone:string,list:string[])=>list[hashText(`${nameA}|${nameB}|${tone}|${leader}|${Math.floor(now/60)}`)%list.length];
+ if(total<2.5)return {value,label:say('feel',['Feeling each other out','Measuring distance','Nobody committing yet','Cautious start']),tone:'even',leader:null};
+ if(mag<.18)return {value,label:say('even',['Even exchanges','Trading on equal terms','Nothing in it','Back and forth','Dead even']),tone:'even',leader:null};
+ if(mag<.42)return {value,label:say('edge',[`${lead} edging it`,`${lead} landing first`,`${lead} slightly sharper`,`${lead} winning the exchanges`,`${lead} finding a rhythm`]),tone:'edge',leader};
+ if(mag<.66)return {value,label:say('control',[`${lead} taking over`,`${lead} in control`,`${lead} dictating the pace`,`${lead} pulling away`,`${trail} under pressure`,`${trail} can't find an answer`]),tone:'control',leader};
+ return {value,label:trailDamage>=50?say('ruin',[`${lead} is destroying ${trail}`,`${trail} is in survival mode`,`${lead} is battering ${trail}`,`${trail} needs a miracle`,`${lead}: a beating`]):say('rout',[`${lead}: one-way traffic`,`One-sided attack from ${lead}`,`${lead} is running riot`,`All ${lead} now`,`${trail} is just absorbing it`,`${lead} in total command`]),tone:'rout',leader};
 }
 
 /** A blood stain on the canvas, from a heavy blow or a knockdown. Coordinates in a 200 × 100 floor. */
