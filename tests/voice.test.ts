@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {advanceYears,createWorld} from '../src/engine/world';
 import {forEachLedger,getFight} from '../src/engine/archive';
 import {postFightPress,preFightPress,rivalryOf} from '../src/engine/voice';
-import {colorLine} from '../src/components/colorCommentary';
+import {fightMoments} from '../src/components/colorCommentary';
 import {flattenBeats,momentumAt} from '../src/components/fightFx';
 import {actionSentence} from '../src/components/actionText';
 import {simulateCombat} from '../src/engine/combat';
@@ -27,15 +27,15 @@ describe('fighter voices',()=>{
   }
   expect(rivals).toBeGreaterThan(0);
  });
- it('gives the analyst a line at every moment of a live fight',()=>{
+ it('keeps live commentary to the moments that matter',()=>{
   const fs=w.fighters.filter(x=>x.status==='active'),a=fs[0],b=fs[1];
   const f={...simulateCombat(a,b,w.year,new Random(5),3,{record:true}),id:'test',fighterA:a.id,fighterB:b.id,rankBeforeA:0,rankBeforeB:3,oddsA:.5} as unknown as Fight;
   const beats=flattenBeats(f,f.rounds.map(()=>300));
-  for(let r=0;r<f.rounds.length;r++)for(let t=0;t<300;t+=20){
-   const m=momentumAt(beats,r*300+t,a.name,b.name,10,20);
-   const line=colorLine({fight:f,a,b,nameA:a.name,nameB:b.name,round:r,local:t,roundLength:300,scheduled:f.rounds.length,momentum:m,damageA:10,damageB:20,energyA:70,energyB:40,scoreA:0,scoreB:0,rivalry:rivalryOf(w,a,b,f.id),crowd:crowdFor({city:'Lagos',country:a.country,region:a.region},a,b)});
-   expect(line).not.toMatch(/undefined|\{|\}/);expect(m.label.length).toBeGreaterThan(3);
-  }
+  for(let r=0;r<f.rounds.length;r++)for(let t=0;t<300;t+=20)expect(momentumAt(beats,r*300+t,a.name,b.name,10,20).label.length).toBeGreaterThan(3);
+  const moments=fightMoments({fight:f,nameA:a.name,nameB:b.name,beats,lengths:f.rounds.map(()=>300),rivalry:rivalryOf(w,a,b,f.id),crowd:crowdFor({city:'Lagos',country:a.country,region:a.region},a,b)});
+  for(const m of moments)expect(m.text).not.toMatch(/undefined|\{|\}/);
+  // Sparse: ordinary lines keep their distance.
+  for(let i=1;i<moments.length;i++)if(moments[i].weight<3)expect(moments[i].at-moments[i-1].at).toBeGreaterThanOrEqual(70);
   for(const act of f.rounds.flatMap(r=>r.timeline??[]).flatMap(x=>x.acts))expect(actionSentence(act,a.name,b.name)).not.toMatch(/undefined/);
  });
 
