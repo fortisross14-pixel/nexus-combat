@@ -19,3 +19,4 @@
 .honor-row>b{font-family:var(--mono,monospace);font-size:12px;opacity:.7;width:38px}
 .honor-row span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .honor-row small{opacity:.65;font-size:12px}
+.legacy-subhead{margin-top:26px}

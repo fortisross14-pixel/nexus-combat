@@ -34,3 +34,6 @@
  .press-b blockquote svg{display:inline}
 }
 .fight-report-press{padding:0 22px}.fight-report-press .press{margin-top:10px;padding-bottom:12px}
+.lv-crowd{justify-self:start;padding:2px 8px;border:1px solid var(--win,#3fd27a);color:var(--win,#3fd27a);font:700 11px var(--font-ui);letter-spacing:.1em;text-transform:uppercase}
+.lv-b .lv-crowd{justify-self:end}
+.lv-crowd.is-booed{border-color:var(--loss,#ff5a4a);color:var(--loss,#ff5a4a)}

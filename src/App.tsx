@@ -11,7 +11,8 @@ import {CareerPlot} from './components/CareerPlot';
 import './components/scout.css';
 import './components/database.css';
 import {CombatDesk,FightReport,FighterRecord} from './components/CombatDesk';
-import {buildLegacyView} from './engine/legacy';
+import {allTimeGreats,buildLegacyView} from './engine/legacy';
+import {popularityOf,popularityTier} from './engine/crowd';
 import {getFight,ledgerCount,ledgerFor,isWorldTitle} from './engine/archive';
 import {recentResults} from './engine/forecast';
 import {makePick,settlePick,toggleFollow,userOf,pickStats} from './engine/user';
@@ -268,6 +269,12 @@ function Profile({fighter:f,world,year,tab,setTab,onFight,onFighter,legacy,onClo
   const fighterReigns=topReigns(world).filter(reign=>reign.fighterId===f.id);const countedReigns=fighterReigns.filter(r=>r.via!=='split');const successfulDefenses=fighterReigns.reduce((n,reign)=>n+reign.defenses,0);const pinnacles=(world.pinnacle??[]).filter(p=>p.winnerId===f.id);const tagReigns=doublesHonors(world,f.id);const supremacies=(world.supremacy??[]).filter(x=>x.winnerId===f.id);
   const maxReached=Math.max(...f.history.map(h=>h.overall));const yearsActive=f.history.length;
   const dialogRef=useDialog<HTMLElement>(onClose);
+  // Two different kinds of standing: what the fighter achieved, and how much the public cares.
+  const greats=useMemo(()=>allTimeGreats(world,legacy,Infinity),[world,legacy]);
+  const legacyAt=greats.findIndex(g=>g.legacy.fighter.id===f.id);const legacyPts=legacyAt>=0?greats[legacyAt].points:0;
+  const legacyMeter=greats[0]?.points?Math.sqrt(legacyPts/greats[0].points)*100:0;
+  const pop=popularityOf(f),popTier=popularityTier(f,pop);
+  const popRank=useMemo(()=>world.fighters.filter(x=>x.status==='active').map(popularityOf).filter(v=>v>pop).length+1,[world,pop]);
   const titles=titlesOf(world,f);const tourneyWins=world.tournaments.filter(t=>t.winnerId===f.id);
   const cont=CONTINENTAL_BELTS.flatMap(b=>world.belts[b].reigns.filter(r=>r.fighterId===f.id).map(r=>({b,r})));
   const honors:{label:string;detail:string}[]=[
@@ -299,6 +306,10 @@ function Profile({fighter:f,world,year,tab,setTab,onFight,onFighter,legacy,onClo
       <div><dt>Base</dt><dd>{base}</dd></div>
       <div><dt>Shape</dt><dd className={f.shape>=0?'is-up':'is-down'}>{f.shape>=0?'+':''}{f.shape}</dd></div>
       <div className="sr-cond"><dt>Condition <span>{conditionLabel(f.condition)}</span></dt><dd><b>{f.condition}</b><Meter value={f.condition} segments={25} tone={f.condition<60?'loss':undefined} label="Condition"/></dd></div>
+    </dl>
+    <dl className="sr-metrics sr-standing">
+      <div className="sr-cond"><dt>Popularity <span>{popTier}{active?` · #${popRank} in the world`:''}</span></dt><dd><b>{pop}</b><Meter value={pop} segments={25} tone={popTier==='Villain'||popTier==='Unpopular'?'loss':popTier==='Superstar'||popTier==='Fan favourite'?'win':undefined} label="Popularity"/></dd></div>
+      <div className="sr-cond"><dt>Legacy <span>{legacyPts} pts{legacyAt>=0&&legacyPts>0?` · #${legacyAt+1} all time`:''}</span></dt><dd><b>{legacyPts}</b><Meter value={legacyMeter} segments={25} tone="amber" label="Legacy"/></dd></div>
     </dl>
     <div className="sr-tabs" role="tablist" aria-label="Profile sections">{(['Overview','Development','Fight Record','Career','Legacy'] as ProfileTab[]).map(t=><button role="tab" aria-selected={tab===t} onClick={()=>setTab(t)} key={t}>{t}</button>)}</div>
     <div className="sr-body" role="tabpanel" aria-label={tab}>{tab==='Overview'&&<>

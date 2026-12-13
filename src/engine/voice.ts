@@ -9,6 +9,7 @@ import type {BeltId,BoutKind,Division,Fight,Fighter,LedgerEntry,Mentality,World}
 import {LF,fighterLedger} from './archive';
 import {brandOf} from './constants';
 import {ageOf} from './career';
+import {crowdFor,venueOf,type Crowd,type Venue} from './crowd';
 
 export function voiceHash(text:string){let h=2166136261;for(const ch of text){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 export function pickLine<T>(seed:string,list:readonly T[]):T{return list[voiceHash(seed)%list.length];}
@@ -170,6 +171,29 @@ const PRE:Record<string,Pool>={
   any:['{opp} wants to hug me. I want to hit {opp}. We\'ll see who gets what they want.','Stand with me if you dare. I doubt {opp} does.']},
  grapplerVsStriker:{
   any:['{opp} hits hard. Hard to hit hard from flat on your back.','Every fight ends up on the ground eventually. Mine end there early.']},
+ homeCrowd:{
+  any:['{city}, I need you loud tonight. This is my house.','Fighting at home is the dream. I won\'t waste it.','My whole family is in that arena. {opp} picked the wrong city.'],
+  Bold:['{city} is mine. {opp} is just visiting.'],
+  Cold:['Home crowd. Same job.'],
+  Conservative:['I\'m honoured to fight in front of my people. I\'ll give them everything.'],
+  Crazy:['{city} is going to explode. I might too.']},
+ awayCrowd:{
+  any:['I love fighting in {city}. Nothing sounds better than a silent arena.','Their crowd, my fight. I\'ve been booed before.','{opp} has the fans. I have the plan.'],
+  Bold:['I\'ll make {city} cheer for me by the third round.','Tell {city} to save their voices. They\'ll need them to cry.'],
+  Cold:['Crowds don\'t fight.']},
+ unpopular:{
+  any:['The public think {opp} is the best. I\'m going to show them they\'re wrong.','Nobody chants my name. After tonight they will.','I don\'t need the fans to like me. I need them to remember me.'],
+  Bold:['Boo me all you want. You\'ll be booing a winner.'],
+  Crazy:['Let them hate. Hate makes me hungry.'],
+  Cold:['Popularity is not a skill.'],
+  Strategist:['{opp} sells tickets. I win fights. Different jobs.']},
+ popular:{
+  any:['The fans have been with me all the way. I won\'t let them down.','I feel the love everywhere I go. Tonight I pay it back.','The people know who the real star is.'],
+  Bold:['{opp} wishes the crowd cared this much about them.'],
+  Conservative:['The support means the world. I just want to give them a great fight.']},
+ villain:{
+  any:['Boo me. I feed on it.','I know they hate me. That\'s fine. They still buy tickets to watch me.','Every boo is fuel.'],
+  Cold:['They don\'t have to like me.']},
  generic:{
   any:['I came to fight. The talking is for everybody else.','{opp} is tough. I\'m tougher on the night.','Tonight I show everyone why I\'m on this card.','I feel strong, I feel sharp. Let\'s go.'],
   Bold:['{opp} picked the wrong night and the wrong opponent.','I\'ll finish it. Pick a round, any round.','They call me {nick}. {opp} is about to find out why.'],
@@ -203,6 +227,14 @@ const WIN:Record<string,Pool>={
  rivalryLead:{
   any:['That\'s settled. I own this rivalry.','{opp} pushed me again. And I won again.'],
   Bold:['I\'m starting to feel bad for {opp}. Starting.']},
+ homeWin:{
+  any:['{city}, this one is for you! I told you I\'d do it!','I won in front of my own people. Nothing will ever feel better.','Listen to them! That\'s {country}!'],
+  Cold:['Home. Win. Thank you, {city}.']},
+ awayWin:{
+  any:['Listen to that silence. I love it.','{city} wanted {opp}. {city} got me.','I came to their house and took the win home.']},
+ provedWrong:{
+  any:['You booed me all night. Who are you booing now?','Everybody wanted {opp} to win. I don\'t care. I\'m the one standing here.','Now tell me I\'m not the best.'],
+  Conservative:['I know I\'m not the favourite of the fans. Maybe tonight I earned a few.']},
  upset:{
   any:['Nobody believed in me. I believed in me. That was enough.','Throw the predictions in the bin!','Underdog? Not anymore.'],
   Bold:['Who was the favourite again? I forget.'],
@@ -244,6 +276,9 @@ const LOSE:Record<string,Pool>={
   Bold:['A lucky shot. I want {opp} again.'],
   Cold:['I made a mistake. I paid for it.'],
   Conservative:['Credit to {opp}. That was a perfect finish.']},
+ homeLoss:{
+  any:['Sorry, {city}. You deserved a win tonight.','I let my people down. I\'ll make it right.'],
+  Cold:['I lost at home. That stays with me.']},
  rivalry:{
   any:['This isn\'t over, {opp}. We\'ll meet again.','One more time. I want {opp} one more time.']},
  veteran:{
@@ -263,7 +298,7 @@ const DRAW_LINES:Pool={
 
 function fill(text:string,me:Fighter,opp:Fighter,extra:Record<string,string|number>={}){
  return text.replace(/\{(\w+)\}/g,(_m,k:string)=>{
-  if(k==='opp')return last(opp);if(k==='me')return last(me);if(k==='nick')return me.nickname?`“${me.nickname}”`:last(me);if(k==='country')return me.country;
+  if(k==='opp')return last(opp);if(k==='city')return String(extra.city??'this city');if(k==='me')return last(me);if(k==='nick')return me.nickname?`“${me.nickname}”`:last(me);if(k==='country')return me.country;
   const v=extra[k];return v===undefined?'':String(v);
  });
 }
@@ -282,12 +317,13 @@ const GRAPPLER=new Set(['Freestyle Wrestling','Greco-Roman Wrestling','Judo','Br
 
 export interface PressQuote {fighterId:string;text:string;topic:string;}
 /** One press-conference line each, before a big fight. `chanceA` is A's forecast win chance when known. */
-export function preFightPress(w:World,a:Fighter,b:Fighter,s:BoutStakes,chanceA?:number|null):{a:PressQuote;b:PressQuote;rivalry:Rivalry}{
+export function preFightPress(w:World,a:Fighter,b:Fighter,s:BoutStakes,chanceA?:number|null,venue?:Venue):{a:PressQuote;b:PressQuote;rivalry:Rivalry;crowd:Crowd}{
  const rivalry=rivalryOf(w,a,b);
+ const crowd=crowdFor(venue??venueOf(w.year,w.round+1,s.eventName,s.division),a,b);
  const seed=`${w.year}-${w.round}-${a.id}-${b.id}`;
  const one=(me:Fighter,opp:Fighter,chance:number|null|undefined,avoid?:string):PressQuote=>{
   const brand=brandOf(me.division)??(me.division.startsWith('NOVA')?'NOVA':'ONYX');
-  const extra={belt:beltName(s),brand,other:brand==='NOVA'?'ONYX':'NOVA',n:me.record.streak,event:s.eventName??''};
+  const extra={belt:beltName(s),brand,other:brand==='NOVA'?'ONYX':'NOVA',n:me.record.streak,event:s.eventName??'',city:crowd.venue.city};
   const myWins=me===a?rivalry.winsA:rivalry.winsB,theirWins=me===a?rivalry.winsB:rivalry.winsA;
   const topics:string[]=[];
   if(rivalry.meetings){
@@ -313,12 +349,17 @@ export function preFightPress(w:World,a:Fighter,b:Fighter,s:BoutStakes,chanceA?:
   if(STRIKER.has(me.style)&&GRAPPLER.has(opp.style))topics.push('strikerVsGrappler');
   if(GRAPPLER.has(me.style)&&STRIKER.has(opp.style))topics.push('grapplerVsStriker');
   topics.push('generic');
+  // The public: only when someone is at home or the popularity gap is big, and not every time.
+  const side=me===a?'a':'b',mine=me===a?crowd.popA:crowd.popB,theirs=me===a?crowd.popB:crowd.popA;
+  const crowdTopic=crowd.local===side?'homeCrowd':crowd.local&&crowd.local!=='both'?'awayCrowd'
+   :crowd.booed===side&&mine<30?'villain':theirs-mine>=25?'unpopular':mine-theirs>=25?'popular':null;
+  if(crowdTopic&&voiceHash(`${seed}|${me.id}|crowd`)%10<6)topics.unshift(crowdTopic);
   // Mostly the most pressing topic; now and then the second, so repeat bouts don't repeat lines.
   const t=topics.length>1&&voiceHash(`${seed}|${me.id}|alt`)%4===0?topics[1]:topics[0];
   return {fighterId:me.id,topic:t,text:say(PRE,t,me,opp,seed,extra,avoid)};
  };
  const qa=one(a,b,chanceA);
- return {a:qa,b:one(b,a,chanceA==null?null:1-chanceA,qa.text),rivalry};
+ return {a:qa,b:one(b,a,chanceA==null?null:1-chanceA,qa.text),rivalry,crowd};
 }
 
 /** Post-fight interview lines for both corners, read from the stored fight. */
@@ -335,7 +376,10 @@ export function postFightPress(w:World,fight:Fight):{winner:PressQuote|null;lose
  const winner=fight.winnerId===a.id?a:b,loser=winner===a?b:a;
  const brand=brandOf(fight.division)?? 'NOVA';
  const wBrand=fight.kind==='pinnacle'?(brandOf(winner.division)??brand):brand;
- const extra={belt:beltName(s),brand:wBrand,other:wBrand==='NOVA'?'ONYX':'NOVA',method:fight.method};
+ const crowd=crowdFor(venueOf(fight.year,fight.roundIndex,fight.eventName,fight.division),a,b,fight.popBefore);
+ const wSide=winner===a?'a':'b',lSide=wSide==='a'?'b':'a';
+ const extra={belt:beltName(s),brand:wBrand,other:wBrand==='NOVA'?'ONYX':'NOVA',method:fight.method,city:crowd.venue.city};
+ const crowdRoll=voiceHash(`${seed}|crowd`)%10<7;
  const stopped=fight.method==='KO'||fight.method==='TKO'||fight.method==='SUB';
  const close=fight.method==='SD'||fight.method==='MD';
  const wTopics:string[]=[];
@@ -348,11 +392,17 @@ export function postFightPress(w:World,fight:Fight):{winner:PressQuote|null;lose
  if(fight.kind==='eliminator')wTopics.push('eliminator');
  if(before.meetings&&before.lastWinner===winner.id)wTopics.push('rivalryLead');
  wTopics.push(fight.method==='SUB'?'sub':stopped?'ko':close?'close':'decision');
+ if(crowdRoll){
+  const wPop=wSide==='a'?crowd.popA:crowd.popB,lPop=wSide==='a'?crowd.popB:crowd.popA;
+  const t=crowd.local===wSide?'homeWin':crowd.local===lSide?'awayWin':crowd.booed===wSide||lPop-wPop>=25?'provedWrong':null;
+  if(t)wTopics.splice(fight.titleChange||fight.kind==='pinnacle'?1:0,0,t);
+ }
  const lTopics:string[]=[];
  if(fight.titleChange)lTopics.push('lostTitle');
  if(close)lTopics.push('close');
  if(before.meetings>=1)lTopics.push('rivalry');
  if(ageOf(loser,fight.year)>=36&&loser.record.streak<=-2)lTopics.push('veteran');
+ if(crowd.local===lSide&&crowdRoll)lTopics.unshift('homeLoss');
  if(stopped)lTopics.push('stopped');
  lTopics.push('generic');
  const wt=wTopics[0],lt=lTopics[0];

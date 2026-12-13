@@ -8,6 +8,7 @@ import type {Fight,Fighter} from '../engine/types';
 import type {Momentum} from './fightFx';
 import type {Rivalry} from '../engine/voice';
 import {pickLine} from '../engine/voice';
+import type {Crowd} from '../engine/crowd';
 
 export interface ColorState {
  fight:Fight;a:Fighter;b:Fighter;nameA:string;nameB:string;
@@ -21,6 +22,8 @@ export interface ColorState {
  /** Latest submission attempt in this round and how long ago. */
  subAttempt?:{by:0|1;ago:number};
  rivalry:Rivalry|null;
+ /** Host city and how the arena feels about each corner. */
+ crowd?:Crowd|null;
 }
 const sur=(n:string)=>n.split(' ').at(-1)||n;
 const STRIKER=new Set(['Boxing','Kickboxing','Muay Thai','Karate','Taekwondo']);
@@ -38,11 +41,19 @@ export function colorLine(s:ColorState):string{
  const left=s.roundLength-s.local;
  const title=!!(s.fight.titleFight||s.fight.kind==='pinnacle'||s.fight.kind==='unification'||s.fight.kind==='interim');
  const champA=s.fight.rankBeforeA===0&&!s.fight.tag,champB=s.fight.rankBeforeB===0&&!s.fight.tag;
+ const c=s.crowd&&!s.fight.tag?s.crowd:null;const city=c?.venue.city??'the arena';
+ const fav=c?.favourite?(c.favourite==='a'?A:B):null,booed=c?.booed?(c.booed==='a'?A:B):null;
+ const local=c?.local==='a'?A:c?.local==='b'?B:null;
 
  // 1. A big moment just happened.
  if(s.impact&&s.impact.ago<=COLOR_SEGMENT){
   const hitter=s.impact.by===0?A:B,hurt=s.impact.by===0?B:A;
   const hurtChamp=(s.impact.by===0?champB:champA)&&title;
+  if(c&&s.impact.ago<=15&&pickLine(seed+'|cr',[0,1,2])>0){
+   if(hurt===fav)return p([`${city} falls silent. Their fighter is in trouble!`,`You could hear a pin drop. The crowd's favourite is hurt!`,`Gasps all around the arena. ${hurt} needs to survive this.`]);
+   if(hitter===fav)return p([`The roof nearly comes off! ${city} is on its feet for ${hitter}!`,`Listen to this crowd! ${hitter} has them screaming!`,`Pandemonium in ${city}!`]);
+   if(hitter===booed)return p([`The boos turn to gasps. ${hitter} doesn't care what they think.`,`${hitter} just silenced the boos with one shot.`]);
+  }
   if(s.impact.ago<=15)return s.impact.k==='knockdown'
    ?p([`${hurt} is down! Does ${hurt} have the legs to get through this?`,`Huge moment. ${hitter} has to pour it on now. Smell the finish.`,`${hurt} didn't see it coming. That's the danger of ${hitter}.`,...(hurtChamp?[`The champion is in serious trouble!`]:[])])
    :p([`${hurt}'s legs just did a little dance. ${hitter} knows it.`,`${hurt} is wobbly. Hold on, tie up, survive.`,`That one landed flush. ${hurt} needs to clear the head fast.`]);
@@ -58,6 +69,10 @@ export function colorLine(s:ColorState):string{
   if(s.round===0){
    if(s.fight.tag)return p([`${A} against ${B}. National pride, two fighters a side.`,'Tag teams. Watch for the switches; fresh legs change everything.']);
    const r=s.rivalry;
+   if(c&&(local||booed)&&pickLine(seed+'|open',[0,1,2])>0){
+    if(local&&c.local!=='both')return p([`Live from ${city}, and this place is behind ${local} as one.`,`${local} is fighting at home. Listen to ${city}!`,`Home crowd for ${local}. That's worth something when the legs get heavy.`]);
+    if(booed)return p([`${booed} is greeted with a chorus of boos here in ${city}.`,`Not much love for ${booed} in ${city} tonight. Can that motivate?`]);
+   }
    if(r&&r.meetings>=1&&r.story)return r.story;
    if(s.fight.kind==='pinnacle')return p(['NOVA against ONYX. The whole year comes down to this.','Champion versus champion. Only one of them walks out with the year.']);
    if(title)return p([`Five rounds for the belt. Pace matters as much as power tonight.`,`${champA?A:champB?B:A} has been here before. Does that experience show early?`,`Title fights change people. Let's see who handles the occasion.`]);
@@ -85,13 +100,18 @@ export function colorLine(s:ColorState):string{
  const tired=s.energyA<=s.energyB?{n:A,e:s.energyA,o:s.energyB}:{n:B,e:s.energyB,o:s.energyA};
  // Alternate state-reading and story lines so the analyst doesn't just repeat the bar.
  if(seg%2===1&&!s.fight.tag){
-  const story=storyLine(s,A,B,seed,title,champA,champB);
+  const story=storyLine(s,A,B,seed,title,champA,champB,c?{city,fav,booed,local}:null);
   if(story)return story;
  }
  if(hurt.d>=62)return p([`${hurt.n} is bleeding. The doctor will be watching closely.`,`${hurt.n} is taking a beating. How much more can that body take?`,`${hurt.n}'s face tells the whole story of this fight.`]);
  if(tired.e<=25||tired.o-tired.e>=28)return p([`${tired.n}'s hands are dropping. The tank is running low.`,`Look at ${tired.n} breathing. That pace is catching up.`,`${tired.n} is fading. Cardio is going to decide this.`]);
  const m=s.momentum;
  const lead=m.leader==='a'?A:B,trail=m.leader==='a'?B:A;
+ if(c&&(m.tone==='rout'||m.tone==='control')&&seg%3===0){
+  if(lead===fav)return p([`The crowd loves every second of this. ${lead} is feeding off ${city}.`,`Chants of "${lead}! ${lead}!" around the arena.`]);
+  if(lead===booed)return p([`The boos are getting quieter. ${lead} is silencing ${city}.`,`${lead} is winning the fight and losing the crowd. Doesn't seem to bother them.`]);
+ }
+ if(c&&m.tone==='even'&&seg%4===3)return p(['The crowd is getting restless. They want someone to commit.',`${city} wants action. Somebody give it to them.`]);
  if(m.tone==='rout')return p([`This is one-sided. ${trail} needs something, anything.`,`${lead} is putting on a clinic.`,`If ${trail}'s corner has a plan B, now's the time.`,`It's all ${lead}. ${trail} can't find an answer.`]);
  if(m.tone==='control')return p([`${lead} is dictating where this fight happens.`,`${trail} keeps getting beaten to the punch.`,`${lead} has found the range. ${trail} must adjust.`]);
  if(m.tone==='edge')return p([`${lead} has a slight edge, but ${trail} is right there.`,`Small margins. ${lead} is landing that half-second earlier.`,`${trail} needs to be busier. The judges like volume.`]);
@@ -99,8 +119,11 @@ export function colorLine(s:ColorState):string{
 }
 
 /** Background colour: stakes, records, styles, temperament. Nothing that depends on the result. */
-function storyLine(s:ColorState,A:string,B:string,seed:string,title:boolean,champA:boolean,champB:boolean):string|null{
+function storyLine(s:ColorState,A:string,B:string,seed:string,title:boolean,champA:boolean,champB:boolean,c:{city:string;fav:string|null;booed:string|null;local:string|null}|null):string|null{
  const lines:string[]=[];
+ if(c?.local)lines.push(`${c.city} is roaring for ${c.local}. Every landed shot gets a cheer.`,`${c.local} must feel the whole country in that corner.`);
+ if(c?.fav&&!c.local)lines.push(`You can hear the "${c.fav}" chants from here. The crowd has picked a side.`);
+ if(c?.booed)lines.push(`Every time ${c.booed} lands, the boos get louder.`,`${c.booed} is the villain in ${c.city} tonight, and seems to enjoy it.`);
  const r=s.rivalry;
  if(r&&r.meetings>=2)lines.push(`${r.meetings} fights between them before tonight. They know every habit.`);
  if(r&&r.meetings===1&&r.lastWinner){const w=r.lastWinner===s.a.id?A:B,l=w===A?B:A;lines.push(`${l} lost the first one. You can see the extra edge tonight.`,`${w} won last time. Does ${l} have the answer now?`);}

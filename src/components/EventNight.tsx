@@ -17,6 +17,7 @@ import {EventLogo,identityFor,identityStyle} from './EventIdentity';
 import type {Fight,Fighter,PendingFight,World} from '../engine/types';
 import './event-board.css';
 import {isMarquee,preFightPress} from '../engine/voice';
+import {crowdFor,venueLabel,venueOf,type Venue} from '../engine/crowd';
 import {PreFightPress} from './Press';
 
 const divisionName=(d:string)=>divisionLabel(d);
@@ -27,7 +28,7 @@ export function BrandTag({division}:{division:string}){
 }
 
 /** What makes a bout worth watching: history between them, streaks, ranks. */
-export function boutTags(world:World,a:Fighter,b:Fighter,p?:Pick<PendingFight,'kind'|'titleFight'|'division'|'tag'|'supremacy'>):{text:string;hot?:boolean}[]{
+export function boutTags(world:World,a:Fighter,b:Fighter,p?:Pick<PendingFight,'kind'|'titleFight'|'division'|'tag'|'supremacy'>,venue?:Venue):{text:string;hot?:boolean}[]{
  const tags:{text:string;hot?:boolean}[]=[];
  if(p?.kind==='pinnacle')tags.push({text:'The winner takes the year',hot:true});
  else if(p?.kind==='contract')tags.push({text:'Winner gets a guaranteed title shot',hot:true});
@@ -45,6 +46,14 @@ export function boutTags(world:World,a:Fighter,b:Fighter,p?:Pick<PendingFight,'k
  }
  for(const f of [a,b])if(f.record.streak>=3)tags.push({text:`${f.name.split(' ').at(-1)} on a ${f.record.streak}-fight win streak`});
  for(const f of [a,b])if(f.record.streak<=-3)tags.push({text:`${f.name.split(' ').at(-1)} has lost ${-f.record.streak} straight`});
+ // The public: home fighters, a clear crowd favourite, and who will hear boos.
+ if(venue&&!p?.tag){
+  const c=crowdFor(venue,a,b),sur=(f:Fighter)=>f.name.split(' ').at(-1);
+  if(c.local==='both')tags.push({text:`Both fight at home in ${venue.city}`});
+  else if(c.local)tags.push({text:`${sur(c.local==='a'?a:b)} fights at home`,hot:true});
+  else if(c.favourite)tags.push({text:`Crowd favourite: ${sur(c.favourite==='a'?a:b)}`});
+  if(c.booed)tags.push({text:`${sur(c.booed==='a'?a:b)} will hear boos`});
+ }
  if(p&&isTopDivision(p.division)&&!p.tag&&!p.supremacy&&a.rank>0&&b.rank>0&&a.rank<=5&&b.rank<=5&&!p.titleFight)tags.push({text:'Top-5 clash'});
  return tags;
 }
@@ -86,6 +95,7 @@ export function EventNight({world,onStart,onPrepare,onTournament,onFighter,onFig
  const chances=useMemo(()=>main.map(p=>p.tag?null:forecastBout(fighter(p.fighterA),fighter(p.fighterB),world.year,p.titleFight||p.kind==='pinnacle'?5:3,160).winA),[key,card?.length]);// eslint-disable-line react-hooks/exhaustive-deps
  const user=userOf(world);const stats=pickStats(user);const myPick=user.pendingPick?.key===pickKey(world.year,world.round)?user.pendingPick.pick:null;
  const toggle=(i:number,on:boolean)=>setWatch(old=>{const next=new Set(old);if(on)next.add(i);else next.delete(i);return next;});
+ const venue=venueOf(world.year,world.round+1,special||slot.name);
  const tb=titleBrandAt(world.round);
  const billing=slot.name==='THE PINNACLE'?'The biggest night of the year · NOVA v ONYX':tb?`${tb} title night · ${otherBrand(tb)} title eliminator`:world.round===DOUBLES_ROUND?'The Doubles Crown':isBigEvent(world.round)?'Monthly big event':`Week ${slot.week}`;
  const titleFights=main.filter(p=>p.titleFight||p.kind==='pinnacle'||p.kind==='unification'||p.kind==='interim'||p.tag?.title).length;
@@ -95,7 +105,7 @@ export function EventNight({world,onStart,onPrepare,onTournament,onFighter,onFig
   <div className="ev-head-text">
    <h1>{special||slot.name}</h1>
    <p className="ev-tagline">{ident.tagline}</p>
-   <p className="ev-meta"><b>{billing}</b> · {slot.month} {world.year} · Event {world.round+1} of {ROUNDS_PER_YEAR}</p>
+   <p className="ev-meta"><b>{billing}</b> · {venueLabel(venue)} · {slot.month} {world.year} · Event {world.round+1} of {ROUNDS_PER_YEAR}</p>
   </div>
   <div className="ev-head-side">
    <span className="ev-brands"><BrandLogo brand="NOVA" size={48}/><BrandLogo brand="ONYX" size={48}/></span>
@@ -119,9 +129,9 @@ export function EventNight({world,onStart,onPrepare,onTournament,onFighter,onFig
   <section className="ev-card" aria-labelledby="ev-card-title">
    <div className="ev-card-head"><h2 id="ev-card-title">Tonight’s card</h2><span className="bd-code">World tier · {main.length} bout{main.length===1?'':'s'}</span>
     <div className="ev-bulk" role="group" aria-label="All bouts"><button className="bd-btn" onClick={()=>setWatch(new Set(main.map((_,i)=>i)))}><Eye size={15}/>Simulate all</button><button className="bd-btn" onClick={()=>setWatch(new Set())}><SkipForward size={15}/>Skip all</button></div></div>
-   <ol className="ev-bouts">{main.map((p,i)=>{const a=fighter(p.fighterA),b=fighter(p.fighterB);const live=watch.has(i);const tags=boutTags(world,a,b,p);const meta=boutMeta(p,i);
+   <ol className="ev-bouts">{main.map((p,i)=>{const a=fighter(p.fighterA),b=fighter(p.fighterB);const live=watch.has(i);const tags=boutTags(world,a,b,p,venue);const meta=boutMeta(p,i);
     // Press conference for title-level bouts, real rivalries, and the main event of a big night.
-    const press=p.tag?null:preFightPress(world,a,b,{kind:p.kind,titleFight:p.titleFight,belt:p.belt,division:p.division,eventName:special||slot.name,supremacy:p.supremacy},chances[i]);
+    const press=p.tag?null:preFightPress(world,a,b,{kind:p.kind,titleFight:p.titleFight,belt:p.belt,division:p.division,eventName:special||slot.name,supremacy:p.supremacy},chances[i],venue);
     const showPress=!!press&&(isMarquee(p,press.rivalry)||(i===0&&(isBigEvent(world.round)||!!special)));
     const mode=<div className="ev-mode" role="radiogroup" aria-label={`${meta.slot}: skip or simulate`}>
      <button role="radio" aria-checked={!live} onClick={()=>toggle(i,false)}><SkipForward size={14}/>Skip</button>

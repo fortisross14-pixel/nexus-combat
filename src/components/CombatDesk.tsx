@@ -18,6 +18,7 @@ import {EventLogo,identityFor} from './EventIdentity';
 import './pass2.css';
 import {fightStakes,isMarquee,postFightPress,rivalryOf} from '../engine/voice';
 import {PostFightPress} from './Press';
+import {venueLabel,venueOf} from '../engine/crowd';
 const methodColor=(m:Fight['method'])=>m==='KO'||m==='TKO'?'ko':m==='SUB'?'sub':m==='DRAW'?'draw':'decision';
 const formatted=(n:number)=>n>0?`+${n}`:String(n);
 const clock=(sec:number)=>`${Math.floor(sec/60)}:${String(Math.round(sec%60)).padStart(2,'0')}`;
@@ -67,7 +68,7 @@ export function FightReport({fight,world,onClose,onFighter}:{fight:Fight;world:W
  const ptsA=fight.rounds.reduce((s,r)=>s+r.scoreA,0),ptsB=fight.rounds.reduce((s,r)=>s+r.scoreB,0);
  return <div className="combat-backdrop" onClick={onClose}><section ref={dialogRef} className="combat-modal" onClick={e=>e.stopPropagation()} aria-label="Fight report" role="dialog" aria-modal="true">
   <div className="combat-modal-head"><span><EventLogo id={identityFor(fight.eventName,!!fight.belt&&!isTopBelt(fight.belt))} size={26}/><span className="live-dot"/> NEXUS FIGHT ARCHIVE <strong>· {fight.year} / {fight.eventName||ROUND_NAMES[fight.roundIndex-1]}</strong></span><button onClick={onClose} aria-label="Close fight report"><X size={21}/></button></div>
-  <div className="fight-report-banner"><div className="fight-report-topline">{fight.titleFight||fight.kind==='eliminator'?`${boutBanner(fight)} · `:''}{DIVISION_NAMES[fight.division]} <span>OFFICIAL RESULT · {Math.round(fight.oddsA*100)}% / {Math.round((1-fight.oddsA)*100)}% PRE-FIGHT CHANCE</span></div><div className="combat-vs">
+  <div className="fight-report-banner"><div className="fight-report-topline">{fight.titleFight||fight.kind==='eliminator'?`${boutBanner(fight)} · `:''}{DIVISION_NAMES[fight.division]} · {venueLabel(venueOf(fight.year,fight.roundIndex,fight.eventName,fight.division))} <span>OFFICIAL RESULT · {Math.round(fight.oddsA*100)}% / {Math.round((1-fight.oddsA)*100)}% PRE-FIGHT CHANCE</span></div><div className="combat-vs">
     <button className={`fight-athlete ${aWon?'victor':''}`} onClick={()=>{onClose();onFighter(a.id);}}><Avatar fighter={a} size={115}/><strong>{a.name}</strong><small><Flag code={a.flag}/> {a.style} · {a.mentality}</small>{!fight.archived&&<span>{rankText(fight.rankBeforeA)} · {fight.overallBeforeA} OVR</span>}</button>
     <div className="combat-center-mark"><div className="versus">VS</div><div className={`finish-badge ${methodColor(fight.method)}`}>{fight.method==='DRAW'?'DRAW':fight.method}</div><strong>{fight.method==='DRAW'?'NO WINNER':(aWon?a:b).name.split(' ').at(-1)?.toUpperCase()}</strong><small>{decision?'JUDGES’ DECISION':`ROUND ${fight.finishRound}${fight.finishTime?` · ${fight.finishTime}`:''}`}</small></div>
     <button className={`fight-athlete ${bWon?'victor':''}`} onClick={()=>{onClose();onFighter(b.id);}}><Avatar fighter={b} size={115}/><strong>{b.name}</strong><small><Flag code={b.flag}/> {b.style} · {b.mentality}</small>{!fight.archived&&<span>{rankText(fight.rankBeforeB)} · {fight.overallBeforeB} OVR</span>}</button>

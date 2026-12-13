@@ -113,3 +113,6 @@
 @media(max-width:860px){.sr-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.sr-bar{position:relative}}
 .sr>*{flex-shrink:0}
+.sr-metrics.sr-standing{grid-template-columns:1fr 1fr}
+.sr-metrics.sr-standing .sr-cond{grid-column:auto;border-top:0}
+@media(max-width:520px){.sr-metrics.sr-standing{grid-template-columns:1fr}.sr-metrics.sr-standing>div{border-right:0;border-top:var(--seam)}}

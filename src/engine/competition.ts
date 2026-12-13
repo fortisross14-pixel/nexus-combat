@@ -5,6 +5,7 @@ import {Random} from './random';
 import {simulateCombat,styleAdvantage,matchupOdds,type CombatResolution} from './combat';
 import {addCareer,recordFight} from './archive';
 import {applyBoutResult,pinChampionForm,FORM_MAX,BELT_DIVISION,BELT_REGION,CONTINENTAL_BELTS,isContinentalRound,protectedChampions,titleBrandAt,otherBrand,isDoublesRankingRound,DOUBLES_ROUND,PINNACLE_ROUND,type ContinentalBelt} from './belts';
+import {popularityOf} from './crowd';
 import type {BeltId,BoutKind,Brand,Division,Fight,Fighter,LedgerEntry,PendingFight,World} from './types';
 
 /** Four events in each of twelve months: three weekly circuit cards, then the month's big event.
@@ -173,6 +174,7 @@ function resolveBout(w:World,rng:Random,idA:string,idB:string,opts:BoutOptions={
  const a=w.fighters.find(f=>f.id===idA)!,b=w.fighters.find(f=>f.id===idB)!;
  if(!a||!b||a.status!=='active'||b.status!=='active'||a.id===b.id)throw Error('Invalid fight card');
  const oldA=a.rank,oldB=b.rank,oldPointsA=a.rankingPoints,oldPointsB=b.rankingPoints,overallBeforeA=overallOf(a,w.year),overallBeforeB=overallOf(b,w.year),oddsA=matchupOdds(a,b,w.year);
+ const popBefore:[number,number]=[popularityOf(a),popularityOf(b)];
  const oldShapeA=a.shape,oldShapeB=b.shape,oldCondA=a.condition,oldCondB=b.condition,oldStreakA=a.record.streak,oldStreakB=b.record.streak;
  const result=simulateCombat(a,b,w.year,rng,rounds,{record:featured||titleFight||opts.kind==='pinnacle'});
  const outcomeA=result.winnerId===null?.5:result.winnerId===a.id?1:0;
@@ -206,7 +208,7 @@ function resolveBout(w:World,rng:Random,idA:string,idB:string,opts:BoutOptions={
  const loser=win?(win===a?b:a):null;
  const underdogVictory=isUpset(result.winnerId,a,oddsA);
  const headline=win?`${win.name} def. ${loser!.name} · ${methodText(result.method)}, R${result.finishRound}`:`${a.name} and ${b.name} fight to a draw`;
- const fight:Fight={scheduledRounds:rounds,id:`bt-${w.nextFightId++}`,year:w.year,roundIndex:w.round+1,division:a.division,fighterA:a.id,fighterB:b.id,winnerId:result.winnerId,method:result.method,finishRound:result.finishRound,finishTime:result.finishTime,rounds:result.rounds,statsA:result.statsA,statsB:result.statsB,rankBeforeA:oldA,rankBeforeB:oldB,rankAfterA:0,rankAfterB:0,overallBeforeA,overallBeforeB,oddsA:+oddsA.toFixed(3),ratingDeltaA:a.rankingPoints-oldPointsA,ratingDeltaB:b.rankingPoints-oldPointsB,shapeDeltaA:a.shape-oldShapeA,shapeDeltaB:b.shape-oldShapeB,conditionDeltaA:a.condition-oldCondA,conditionDeltaB:b.condition-oldCondB,injuredIds,injuries,underdogVictory,headline,eventName:CALENDAR[w.round].name,titleFight,titleChange:false};
+ const fight:Fight={popBefore,scheduledRounds:rounds,id:`bt-${w.nextFightId++}`,year:w.year,roundIndex:w.round+1,division:a.division,fighterA:a.id,fighterB:b.id,winnerId:result.winnerId,method:result.method,finishRound:result.finishRound,finishTime:result.finishTime,rounds:result.rounds,statsA:result.statsA,statsB:result.statsB,rankBeforeA:oldA,rankBeforeB:oldB,rankAfterA:0,rankAfterB:0,overallBeforeA,overallBeforeB,oddsA:+oddsA.toFixed(3),ratingDeltaA:a.rankingPoints-oldPointsA,ratingDeltaB:b.rankingPoints-oldPointsB,shapeDeltaA:a.shape-oldShapeA,shapeDeltaB:b.shape-oldShapeB,conditionDeltaA:a.condition-oldCondA,conditionDeltaB:b.condition-oldCondB,injuredIds,injuries,underdogVictory,headline,eventName:CALENDAR[w.round].name,titleFight,titleChange:false};
  if(opts.kind&&opts.belt){fight.belt=opts.belt;fight.kind=opts.kind;applyBoutResult(w,fight,win,opts.belt,opts.kind,CALENDAR[w.round].name);}
  else if(opts.kind)fight.kind=opts.kind;
  // A guaranteed title shot is spent the moment its holder fights for a title.
@@ -564,6 +566,7 @@ export function resolveTournamentBout(w:World,rng:Random,idA:string,idB:string,t
  const a=w.fighters.find(f=>f.id===idA)!,b=w.fighters.find(f=>f.id===idB)!;
  if(!a||!b||a.id===b.id)throw Error('Invalid tournament pairing');
  const overallBeforeA=overallOf(a,w.year),overallBeforeB=overallOf(b,w.year),oddsA=matchupOdds(a,b,w.year);
+ const popBefore:[number,number]=[popularityOf(a),popularityOf(b)];
  const beforeA=a.condition,beforeB=b.condition;
  const scheduledRounds:2|3=tournamentId.startsWith('crucible-')?2:3;
  const result=simulateCombat(a,b,w.year,rng,scheduledRounds,{record:opts.record??true});
@@ -581,7 +584,7 @@ export function resolveTournamentBout(w:World,rng:Random,idA:string,idB:string,t
  const loser=winner?(winner.id===a.id?b:a):null;
  const eventName=opts.eventName??(tournamentId.startsWith('crucible')?'THE CRUCIBLE':'WORLD COMBAT OLYMPIAD');
  const headline=winner?`${winner.name} def. ${loser!.name} · ${result.method}, R${result.finishRound}`:`${a.name} and ${b.name} draw`;
- const fight:Fight={scheduledRounds,id:`bt-${w.nextFightId++}`,year:w.year,roundIndex:w.round+1,division:a.division,fighterA:idA,fighterB:idB,winnerId:result.winnerId,method:result.method,finishRound:result.finishRound,finishTime:result.finishTime,rounds:result.rounds,statsA:result.statsA,statsB:result.statsB,
+ const fight:Fight={popBefore,scheduledRounds,id:`bt-${w.nextFightId++}`,year:w.year,roundIndex:w.round+1,division:a.division,fighterA:idA,fighterB:idB,winnerId:result.winnerId,method:result.method,finishRound:result.finishRound,finishTime:result.finishTime,rounds:result.rounds,statsA:result.statsA,statsB:result.statsB,
   rankBeforeA:a.rank,rankBeforeB:b.rank,rankAfterA:a.rank,rankAfterB:b.rank,overallBeforeA,overallBeforeB,oddsA:+oddsA.toFixed(3),ratingDeltaA:0,ratingDeltaB:0,shapeDeltaA:0,shapeDeltaB:0,conditionDeltaA:a.condition-beforeA,conditionDeltaB:b.condition-beforeB,injuredIds,injuries,underdogVictory:isUpset(result.winnerId,a,oddsA),headline,eventName,titleFight:false,titleChange:false,tournamentId,tournamentStage:stage};
  recordFight(w,fight);
  for(const injury of injuries)w.events.push({year:w.year,type:'injury',fighterId:injury.fighterId,description:`${injury.diagnosis} · ${injury.weeks} weeks out following ${headline}`,fightId:fight.id});

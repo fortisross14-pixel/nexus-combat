@@ -21,6 +21,7 @@ import {damageMaps,flattenBeats,HEAVY,hashText,isHit,loserSide,momentumAt,stains
 import {colorLine} from './colorCommentary';
 import {fightStakes,isMarquee,postFightPress,rivalryOf} from '../engine/voice';
 import {PostFightPress} from './Press';
+import {crowdFor,venueOf} from '../engine/crowd';
 
 /** Lineage of every belt: the World Crown (with interim titles) and the four continental belts. */
 export function CrownLineage({world,onFighter}:{world:World;onFighter:(id:string)=>void}){
@@ -167,18 +168,21 @@ export function LiveFight({fight,world,onComplete}:{fight:Fight;world:World;onCo
  const momentum=momentumAt(beats,now,nameA,nameB,damageA,damageB);
  // The analyst: a second voice reading the state of the fight, never the result.
  const rivalry=useMemo(()=>fight.tag?null:rivalryOf(world,a,b,fight.id),[fight.id]);// eslint-disable-line react-hooks/exhaustive-deps
+ const venue=venueOf(fight.year,fight.roundIndex,fight.eventName,fight.division);
+ const crowd=useMemo(()=>fight.tag?null:crowdFor(venue,a,b,fight.popBefore),[fight.id]);// eslint-disable-line react-hooks/exhaustive-deps
  const lastImpact=shownActs.filter(x=>x.c==='impact').at(-1);
  const lastSub=shownActs.filter(x=>x.c==='sub'&&x.k.endsWith('-att')).at(-1);
  const analyst=finished?null:colorLine({fight,a:playA,b:playB,nameA,nameB,round,local,roundLength:lengths[round],scheduled:fight.scheduledRounds||fight.rounds.length,momentum,damageA,damageB,energyA,energyB,scoreA,scoreB,
-  impact:lastImpact?{by:lastImpact.by,k:lastImpact.k,ago:local-lastImpact.t}:undefined,subAttempt:lastSub?{by:lastSub.by,ago:local-lastSub.t}:undefined,rivalry});
+  impact:lastImpact?{by:lastImpact.by,k:lastImpact.k,ago:local-lastImpact.t}:undefined,subAttempt:lastSub?{by:lastSub.by,ago:local-lastSub.t}:undefined,rivalry,crowd});
  const interviews=useMemo(()=>finished&&!fight.tag&&(isMarquee(fightStakes(fight),rivalry??undefined)||fight.underdogVictory)?postFightPress(world,fight):null,[finished,fight.id]);// eslint-disable-line react-hooks/exhaustive-deps
  const stampText=fight.method==='SUB'?'Tapped':fight.method==='KO'?'KO':'TKO';
  const hurtTier=(d:number)=>d>=55?3:d>=30?2:d>=10?1:0;
+ const crowdChip=(side:'a'|'b')=>{if(!crowd)return null;const t=crowd.local===side||crowd.local==='both'?'Home fighter':crowd.booed===side?'Booed by the crowd':crowd.favourite===side?'Crowd favourite':null;return t?<span className={`lv-crowd ${crowd.booed===side?'is-booed':''}`}>{t}</span>:null;};
  const corner=(p:typeof a,side:'a'|'b',flagOf:typeof a,rank:number,energy:number,damage:number,ref:React.RefObject<HTMLSpanElement>)=>{
   const isLoser=finished&&lost===side,isWinner=finished&&won===side;
   return <div className={`lv-corner lv-${side} ${isLoser?'is-loser':''} ${isWinner?'is-winner':''} ${stopped?'is-stopped':''} ${locked(side==='a'?0:1)&&!finished?'fx-locked':''}`} style={brandStyle(p)}>
   <span className="lv-portrait" ref={ref}><Avatar fighter={p} size={150}/><Wounds damage={damage} seed={hashText(p.id)} finished={isLoser&&stopped}/>{isLoser&&stopped&&<span className="lv-stamp">{stampText}</span>}</span>
-  <div className="lv-id"><h2>{p.name}</h2><span className="lv-rank">{rankText(rank)} · {p.style}</span><span className="lv-nation"><Flag code={flagOf.flag}/>{flagOf.country}</span></div>
+  <div className="lv-id"><h2>{p.name}</h2><span className="lv-rank">{rankText(rank)} · {p.style}</span><span className="lv-nation"><Flag code={flagOf.flag}/>{flagOf.country}</span>{crowdChip(side)}</div>
   <div className="lv-meters">
    <div className="lv-energy"><span>Energy <b>{energy}%</b></span><Meter value={energy} segments={20} tone={energy<30?'loss':undefined} label={`${p.name} energy`}/></div>
    <div className={`lv-energy lv-damage-meter is-hurt${hurtTier(damage)}`}><span>Damage taken <b>{Math.round(Math.min(100,damage))}</b></span><Meter value={Math.min(100,damage)} segments={20} label={`${p.name} damage taken`}/></div>
@@ -188,7 +192,7 @@ export function LiveFight({fight,world,onComplete}:{fight:Fight;world:World;onCo
  const winnerName=won==='a'?nameA:won==='b'?nameB:'',loserName=won==='a'?nameB:won==='b'?nameA:'';
  const surfaceFx=finished?(stopped&&lost?`${fight.method==='SUB'?'fx-slump':'fx-down'}-${lost} fx-win-${won}`:won?`fx-win-${won}`:''):`${wobbling(0)||damageA>=75?'fx-wobble-a':''} ${wobbling(1)||damageB>=75?'fx-wobble-b':''}`;
  return <div className="lv-shade"><section ref={dialogRef} className="lv" style={identityStyle(liveIdent)} role="dialog" aria-modal="true" aria-label={`Live fight broadcast: ${fight.tag?`${fight.tag.a} versus ${fight.tag.b}`:`${a.name} versus ${b.name}`}`}>
-  <header className="lv-top"><EventLogo id={liveIdent} size={34}/><span className="lv-event"><b>{fight.eventName||'Circuit night'}</b> · {fight.year}</span><span className={`lv-onair ${finished?'is-off':''}`}><Lamp tone={finished?'off':'amber'}/>{finished?'Final':'Live'}</span><span className={`lv-banner ${fight.titleFight||fight.kind?'is-title':''}`}>{boutBanner(fight)}</span><button className="nx-icon" onClick={onComplete} aria-label="Leave broadcast and save fight result"><X size={20}/></button></header>
+  <header className="lv-top"><EventLogo id={liveIdent} size={34}/><span className="lv-event"><b>{fight.eventName||'Circuit night'}</b> · {venue.city} · {fight.year}</span><span className={`lv-onair ${finished?'is-off':''}`}><Lamp tone={finished?'off':'amber'}/>{finished?'Final':'Live'}</span><span className={`lv-banner ${fight.titleFight||fight.kind?'is-title':''}`}>{boutBanner(fight)}</span><button className="nx-icon" onClick={onComplete} aria-label="Leave broadcast and save fight result"><X size={20}/></button></header>
   {fight.tag&&<div className="lv-tag">{([[fight.tag.a,fight.tag.teamA],[fight.tag.b,fight.tag.teamB]] as const).map(([country,ids])=><div key={country}><b><Flag code={world.fighters.find(f=>f.id===ids[0])?.flag}/>{country}</b><span>{ids.map(id=>world.fighters.find(x=>x.id===id)?.name).filter(Boolean).join(' / ')}</span></div>)}</div>}
   <div className="lv-board">
    {corner(playA,'a',a,fight.rankBeforeA,enA,damageA,portraitA)}
